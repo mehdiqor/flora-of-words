@@ -1,0 +1,12 @@
+node_modules/
+dist/
+test-results/
+.DS_Store
+/Flora-*.png
+/Flora-*.webm
+/Flora-*.mp4
+/16760.mp4
+/blood_rose.html
+/lilies.html
+/lycoris.html
+/sakura.html
