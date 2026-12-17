@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Flora of Words</string>
+    <string name="title_activity_main">Flora of Words</string>
+    <string name="package_name">com.mehdiqor.floraofwords</string>
+    <string name="custom_url_scheme">com.mehdiqor.floraofwords</string>
+</resources>

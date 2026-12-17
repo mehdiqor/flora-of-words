@@ -25,3 +25,11 @@ Use Replay for a camera move with directional light and depth-based text softeni
 Open Love letter (the envelope on mobile), write up to 1,200 UTF-16 units and choose Bloom letter. The letter appears as the flower opens. Reduced motion shows the complete message immediately. Close the reading panel to keep the flower, or use Remove in the editor to restore your previous phrase settings. The letter lives in memory for the page session. Style links exclude it. PNG and video exports include text on the flower and omit the reading panel.
 
 Run `node tests/experience.mjs` with the same environment as the smoke test for controlled animation and letter checks.
+
+## Android test APK
+
+Open the latest successful [Android debug APK workflow run](https://github.com/mehdiqor/flora-of-words/actions/workflows/android-debug.yml). Download **Flora-of-Words-Android-debug** from Artifacts, extract the ZIP, and open **Flora-of-Words-debug.apk** on Android 7.0 or later. Use an up-to-date Android System WebView. GitHub requires read access to this repository. Artifacts expire after 14 days. The workflow runs on pushes to main and can also be started manually.
+
+Android may ask you to allow app installs from the app that opens the APK. Each GitHub-hosted run can generate a different debug signing key. If Android rejects an update due to a signature mismatch, uninstall the earlier test build first. Uninstalling clears that app’s local data.
+
+For a local build with the Android SDK and JDK 21, run `npm ci`, `npm run build`, `npx cap sync android`, and `cd android && ./gradlew :app:assembleDebug`.
