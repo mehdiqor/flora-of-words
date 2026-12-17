@@ -1,0 +1,51 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { stat } from "node:fs/promises";
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH,
+  args: ["--enable-unsafe-swiftshader"],
+});
+try {
+  const page = await browser.newPage({
+    viewport: { width: 1100, height: 720 },
+    reducedMotion: "reduce",
+  });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  await page.goto(process.env.FLORA_URL || "http://localhost:5187");
+  await page.locator('h1:has-text("Rose")').waitFor();
+  for (const name of ["Sakura", "Lycoris", "Lily", "Rose"]) {
+    await page.locator("nav button").filter({ hasText: name }).click();
+    assert.equal(await page.locator("h1").innerText(), name);
+  }
+  await page.click("#edit");
+  await page.fill("#phrase", "دوستت دارم");
+  await page.selectOption("#count", "5000");
+  await page.locator("#duration").press("Home");
+  await page.click("#colors button:nth-child(3)");
+  await page.click("#close");
+  await page.click("#plus");
+  assert.equal(await page.innerText("#scale"), "120%");
+  for (const button of ["#save", "#record"]) {
+    if (button === "#record") await page.click("#edit");
+    const [file] = await Promise.all([
+      page.waitForEvent("download", { timeout: 15000 }),
+      page.click(button),
+    ]);
+    const size = (await stat(await file.path())).size;
+    console.log(file.suggestedFilename(), size);
+    assert.ok(size > 10000);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.click("#play");
+  await page.click("#full");
+  assert.equal(await page.locator("nav").isVisible(), false);
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("nav").isVisible(), true);
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}

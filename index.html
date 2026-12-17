@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Flora of Words</title>
+  </head>
+  <body>
+    <canvas id="dust" aria-hidden="true"></canvas>
+    <canvas
+      id="flower"
+      aria-label="Three-dimensional flower made of love phrases. Drag to rotate and scroll to zoom."
+      tabindex="0"
+    ></canvas>
+    <header>
+      <div class="brand">
+        <svg id="mark" viewBox="-20 -20 40 40" aria-hidden="true"></svg>Flora of
+        Words
+      </div>
+      <div class="tools">
+        <button id="edit">
+          <i data-lucide="sliders-horizontal"></i><span>Customize</span></button
+        ><button id="save" title="Save PNG">
+          <i data-lucide="download"></i></button
+        ><button id="full" title="Focus mode (F)">
+          <i data-lucide="maximize"></i>
+        </button>
+      </div>
+    </header>
+    <main aria-live="polite">
+      <div class="counter"><span id="num"></span><b></b>04</div>
+      <h1></h1>
+      <div id="stats"></div>
+      <div class="arrows">
+        <button id="prev" title="Previous flower">
+          <i data-lucide="arrow-left"></i></button
+        ><button id="next" title="Next flower">
+          <i data-lucide="arrow-right"></i>
+        </button>
+      </div>
+    </main>
+    <footer>
+      <div class="playback">
+        <button id="play" title="Pause"><i data-lucide="pause"></i></button>
+        <button id="again" title="Replay bloom">
+          <i data-lucide="rotate-ccw"></i>
+        </button>
+        <button id="spin" title="Auto rotate">
+          <i data-lucide="orbit"></i>
+        </button>
+      </div>
+      <nav aria-label="Flower species"></nav>
+      <div class="zoom">
+        <button id="minus" title="Zoom out"><i data-lucide="minus"></i></button
+        ><button id="scale" title="Reset view"></button
+        ><button id="plus" title="Zoom in"><i data-lucide="plus"></i></button
+        ><em></em
+        ><button id="reset" title="Center flower">
+          <i data-lucide="scan"></i>
+        </button>
+      </div>
+    </footer>
+    <dialog>
+      <div class="row">
+        <h2>Customize</h2>
+        <button id="close" title="Close"><i data-lucide="x"></i></button>
+      </div>
+      <label for="phrase">Personal message</label>
+      <input id="phrase" dir="auto" maxlength="36" placeholder="I love you" />
+      <label for="lang">Language</label
+      ><select id="lang">
+        <option value="">All languages</option>
+      </select>
+      <label>Petal color</label>
+      <div id="colors"></div>
+      <div class="row">
+        <label for="count">Phrase density</label
+        ><select id="count">
+          <option value="5000">5,000</option>
+          <option value="12000">12,000</option>
+          <option value="22000" selected>22,000</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="duration">Bloom duration</label><output>5s</output>
+      </div>
+      <input id="duration" type="range" min="2" max="12" value="5" />
+      <div class="row">
+        <button id="share"><i data-lucide="link"></i>Copy style link</button
+        ><button id="reverse">Scatter</button>
+      </div>
+      <small>Links exclude your personal message.</small
+      ><button id="record"><i data-lucide="video"></i>Record bloom</button>
+    </dialog>
+    <div id="status" role="status"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
