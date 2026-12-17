@@ -70,6 +70,7 @@ const glyphs = [
   radial(6, "M0 0Q-5-5 0-12Q5-5 0 0Z"),
   radial(5, "M0 0Q-8-5-4-10Q-2-12 0-9Q2-12 4-10Q8-5 0 0M0 0V-5"),
   radial(8, "M0 0Q-8-10 0-11Q4-11 2-8M0 0L4-8"),
+  radial(14, "M-1  -5Q-3 -8 0 -12Q3 -8 1 -5Z") + '<circle r="5"/>',
 ];
 const nav = get("nav"),
   dialog = get<HTMLDialogElement>("dialog"),
@@ -101,7 +102,12 @@ density.value =
       : "22000";
 duration.value = params.get("speed") || "5";
 let id = Math.max(0, species.indexOf(params.get("flower") || "")),
-  color = Math.max(0, colors.indexOf("#" + params.get("color")));
+  color = colors.indexOf("#" + params.get("color"));
+const defaultColor = (index: number) =>
+  species[index] === "Sunflower" ? 4 : 0;
+if (color < 0) color = defaultColor(id);
+const chosenColors = new Map([[id, color]]);
+get("#total").textContent = String(species.length).padStart(2, "0");
 let x = 0.32,
   y = 0,
   zoom = 1,
@@ -125,7 +131,10 @@ const words = () =>
 function stats() {
   get("h1").textContent = species[id];
   get("#num").textContent = "0" + (id + 1);
-  document.documentElement.style.setProperty("--progress", 25 * (id + 1) + "%");
+  document.documentElement.style.setProperty(
+    "--progress",
+    (100 / species.length) * (id + 1) + "%",
+  );
   get("#stats").innerHTML =
     Number(density.value).toLocaleString("en-US") +
     " phrases" +
@@ -145,11 +154,13 @@ function select(i: number) {
     return;
   }
   queued = undefined;
-  id = (i + 4) % 4;
+  id = (i + species.length) % species.length;
+  color = chosenColors.get(id) ?? defaultColor(id);
   morph = paused || reduced || !scene ? 1 : 0;
   stage = 1;
   direction = 1;
   build();
+  paint(color);
   reset();
 }
 species.forEach((s, i) => {
@@ -165,6 +176,7 @@ species.forEach((s, i) => {
 const palette = get("#colors");
 function paint(i: number) {
   color = i;
+  chosenColors.set(id, color);
   Array.from(palette.children).forEach((el, j) =>
     el.setAttribute("aria-pressed", String(i === j)),
   );
@@ -227,7 +239,12 @@ function draw() {
     const lines = words();
     for (let i = 0; i < flat.pos.length / 3; i++) {
       const [a, b, z] = flat.pos.slice(i * 3, i * 3 + 3);
-      c.fillStyle = flat.meta[4 * i] === 0 ? colors[color] : "#64c997";
+      c.fillStyle =
+        flat.meta[4 * i] === 4
+          ? "#994712"
+          : flat.meta[4 * i] === 0
+            ? colors[color]
+            : "#64c997";
       c.fillText(
         lines[i % lines.length],
         w / 2 +

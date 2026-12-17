@@ -1,5 +1,5 @@
 import { Vector3 as V } from "three";
-export const species = ["Rose", "Lily", "Sakura", "Lycoris"];
+export const species = ["Rose", "Lily", "Sakura", "Lycoris", "Sunflower"];
 const { sin, cos, PI, sqrt, pow } = Math,
   tau = 2 * PI;
 type Surface = (u: number, v: number) => V;
@@ -8,10 +8,11 @@ export function garden(id: number, count: number) {
   const patches: Patch[] = [];
   const add = (at: Surface, kind = 0, weight = 1, ratio = 1) =>
     patches.push({ at, kind, weight, ratio });
+  const sunflower = species[id] === "Sunflower";
   const stalk = (v: number) =>
     new V(
       0.13 * sin(5 * v) - 0.12 * (1 - v) + 0.125 * v,
-      -3.56 + 4.1 * v,
+      -3.56 + (sunflower ? 4.63 : 4.1) * v,
       0.16 * cos(4 * v),
     );
   add(
@@ -47,8 +48,8 @@ export function garden(id: number, count: number) {
   }
   const polar = (a: number, r: number, h: number) =>
     new V(r * cos(a), h, r * sin(a))
-      .applyAxisAngle(new V(1, 0, 0), 0.34)
-      .add(new V(0, 0.5, 0));
+      .applyAxisAngle(new V(1, 0, 0), sunflower ? 0.94 : 0.34)
+      .add(new V(0, sunflower ? 1.03 : 0.5, 0));
   for (let i = 0; i < 6; i++)
     add(
       (u, v) =>
@@ -95,6 +96,34 @@ export function garden(id: number, count: number) {
         0.6 + k,
       );
     }
+  } else if (sunflower) {
+    // Offset two whorls so the shorter inner petals fill the outer gaps.
+    for (let i = 0; i < 42; i++) {
+      const layer = i % 2,
+        angle = (tau * i) / 42 + 0.018 * sin(19 * i);
+      add(
+        (u, v) => {
+          const t = 2 * u - 1;
+          const wave = sin(PI * v);
+          const width = 0.14 * pow(wave, 0.82) * (1.32 - 0.78 * v);
+          const r = 0.68 + (1.6 - 0.33 * layer + 0.115 * sin(i * 7)) * v;
+          return polar(
+            angle + t * width + 0.055 * sin(i * 13) * v * v,
+            r,
+            0.12 +
+              0.17 * layer +
+              0.14 * wave +
+              0.085 * t * t * wave +
+              0.15 * cos(i * 4) * v * v +
+              0.045 * sin(v * 10 + i),
+          );
+        },
+        0,
+        layer ? 0.61 : 0.82,
+        0.31,
+      );
+    }
+    add((u, v) => polar(u * tau, 0.94 * v, 0.52 - 0.17 * v * v), 4, 10, 3.2);
   } else {
     const lily = id === 1,
       cherry = id === 2,
@@ -177,11 +206,15 @@ export function garden(id: number, count: number) {
     const num = Math.round((count * acc) / total) - pos.length / 3,
       rows = Math.max(1, Math.round(sqrt((num * 4) / ratio)));
     const light = (u: number, v: number) =>
-      kind === 0
-        ? 0.37 + 0.57 * v * v + 0.23 * Math.abs(2 * u - 1) ** 5
-        : kind === 2
-          ? 0.55 + 0.4 * Math.abs(2 * u - 1) + 0.26 * v
-          : 0.86;
+      kind === 0 && sunflower
+        ? 0.62 + 0.44 * v + 0.15 * Math.abs(2 * u - 1) ** 3
+        : kind === 4
+          ? 0.33 + 0.58 * v ** 3
+          : kind === 0
+            ? 0.37 + 0.57 * v * v + 0.23 * Math.abs(2 * u - 1) ** 5
+            : kind === 2
+              ? 0.55 + 0.4 * Math.abs(2 * u - 1) + 0.26 * v
+              : 0.86;
     // Distribute rows by integrated strip area and keep neighbouring baselines aligned.
     const lengths: number[] = [],
       areas = [0];
@@ -204,8 +237,13 @@ export function garden(id: number, count: number) {
     for (let j = 0; j < rows; j++) {
       const cols = quota(j + 1) - quota(j);
       for (let x = 0; x < cols; x++) {
-        const u = (x + 0.5 + 0.18 * sin(j * 4)) / cols,
-          v = (j + 0.5) / rows,
+        // Equal-area seed spacing on the domed disk, using the golden angle.
+        const seedIndex = quota(j) + x;
+        const u =
+            kind === 4
+              ? (seedIndex * 0.38196601125) % 1
+              : (x + 0.5 + 0.18 * sin(j * 4)) / cols,
+          v = kind === 4 ? sqrt((seedIndex + 0.5) / num) : (j + 0.5) / rows,
           p = at(u, v);
         const d = at(u + 0.0001, v)
             .sub(p)
@@ -220,13 +258,15 @@ export function garden(id: number, count: number) {
         meta.push(
           kind,
           light(u, v) * (0.68 + 0.46 * random()),
-          Math.min(0.24, Math.max(0.038, lengths[j] / cols)),
+          kind === 4
+            ? 2.45 / sqrt(num)
+            : Math.min(0.24, Math.max(0.038, lengths[j] / cols)),
           random(),
         );
       }
     }
     const start = skin.length / 3,
-      m = kind === 0 ? 48 : 20;
+      m = kind === 4 ? 72 : kind === 0 && !sunflower ? 48 : 20;
     for (let j = 0; j <= m; j++)
       for (let x = 0; x <= m; x++) {
         const p = at(x / m, j / m),
@@ -235,7 +275,11 @@ export function garden(id: number, count: number) {
         shade.push(kind, light(x / m, j / m));
         if (j * x)
           indices.push(i, i - 1, i - m - 1, i - 1, i - m - 2, i - m - 1);
-        if (kind !== 1 && ((j === m && x) || (j && (x === 0 || x === m)))) {
+        if (
+          kind !== 1 &&
+          kind !== 4 &&
+          ((j === m && x) || (j && (x === 0 || x === m)))
+        ) {
           rims.push(
             ...p.toArray(),
             ...at(

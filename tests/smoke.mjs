@@ -17,10 +17,14 @@ try {
   });
   await page.goto(process.env.FLORA_URL || "http://localhost:5187");
   await page.locator('h1:has-text("Rose")').waitFor();
-  for (const name of ["Sakura", "Lycoris", "Lily", "Rose"]) {
+  for (const name of ["Sakura", "Lycoris", "Lily", "Rose", "Sunflower"]) {
     await page.locator("nav button").filter({ hasText: name }).click();
     assert.equal(await page.locator("h1").innerText(), name);
   }
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await page.locator("h1").innerText(), "Rose");
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await page.locator("h1").innerText(), "Sunflower");
   await page.click("#edit");
   assert.equal(await page.locator("#lang option").count(), 121);
   for (const name of [

@@ -192,7 +192,7 @@ nav {
   backdrop-filter: blur(16px);
 }
 nav button {
-  padding: 0 22px;
+  padding: 0 15px;
   height: 49px;
   color: #c6bccb;
 }
@@ -309,9 +309,9 @@ small {
 #status:empty {
   display: none;
 }
-@media (max-width: 1050px) {
+@media (max-width: 1140px) {
   nav button {
-    padding: 0 12px;
+    padding: 0 8px;
   }
   .zoom em,
   #reset {
@@ -321,7 +321,7 @@ small {
     left: 4vw;
   }
 }
-@media (max-width: 850px) or (max-aspect-ratio: 11/10) {
+@media (max-width: 940px) or (max-aspect-ratio: 11/10) {
   :root {
     --pad: 5vw;
   }
@@ -431,7 +431,7 @@ small {
 #record:disabled {
   opacity: 0.5;
 }
-@media (max-width: 370px) {
+@media (max-width: 510px) {
   .brand {
     font-size: 20px;
   }
@@ -445,5 +445,27 @@ small {
   nav button {
     flex-direction: column;
     gap: 1px;
+  }
+}
+#total {
+  color: inherit;
+}
+@media (min-width: 941px) {
+  main:has(+ footer nav button:last-child[aria-pressed="true"]) h1 {
+    font-size: min(5.1vw, 90px);
+  }
+}
+@media (max-width: 510px) {
+  nav button {
+    font-size: clamp(10px, 2.9vw, 12px);
+    min-width: 0;
+  }
+  nav button svg {
+    height: 21px;
+  }
+}
+@media (max-width: 370px) {
+  .brand {
+    font-size: 19px;
   }
 }

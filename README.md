@@ -6,6 +6,8 @@ Open [dist/Flora.html](dist/Flora.html) directly after building. The entire scen
 
 Use Node 22.23 or later. Run `npm ci`, then `npm run dev -- --port 5187`. Run `npm test` for deterministic geometry checks across all densities and `npm run build` for type checking and static output. Run `npx playwright install chromium` and `npm run smoke` against the local server. FLORA_URL can also point to the built file.
 
+Choose Rose, Lily, Sakura, Lycoris or Sunflower. Each flower remembers its own color during a session. Sunflower opens in honey gold with two staggered rings of petals and a spiral disk.
+
 Drag to orbit, pinch or scroll to zoom, double click to reset. Arrow keys select species, Space pauses, F toggles focus. Replay runs the scatter-to-bloom sequence. Customize changes language, message, petal color, density and duration. Record bloom captures the canvas without sound using the browser's available format. Keep the tab visible during recording.
 
 ## Implementation and limits

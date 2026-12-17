@@ -6,7 +6,7 @@ uniform float stage, morph, clockTime;
 uniform vec3 tint;
 varying vec3 colorOut;
 vec3 paint(float region,float brightness){
- vec3 pigment=region<.5?tint:region<2.5?vec3(.27,.79,.57):vec3(1.,.68,.22);
+ vec3 pigment=region>3.5?vec3(.88,.43,.115):region<.5?tint:region<2.5?vec3(.27,.79,.57):vec3(1.,.68,.22);
  return pigment*brightness+mix(vec3(0.),vec3(.44,.36,.33),smoothstep(.86,1.32,brightness));
 }
 vec3 grow(vec3 p){
