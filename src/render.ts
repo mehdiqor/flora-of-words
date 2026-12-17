@@ -1,6 +1,7 @@
 import * as T from "three";
 import { garden } from "./garden";
 import { atlas } from "./text";
+import { shot, Trail } from "./motion";
 const common = `
 uniform float stage, morph, clockTime;
 uniform vec3 tint;
@@ -23,6 +24,9 @@ const vertex =
 attribute vec3 dest, previous, tangentLine, norm;
 attribute vec4 info, rect;
 varying vec2 tex;
+varying float blur;
+uniform float aperture, focusZ, pixelSize, radius;
+uniform vec3 trail[8];
 void main(){
  float seed=info.w;
  float t=smoothstep(seed*.21,.48+seed*.14,stage);
@@ -31,6 +35,22 @@ void main(){
  p+=vec3(cos(theta)*6.,sin(2223.*seed)*5.,sin(theta)*6.)*(1.-t);
  p.y+=sin(clockTime*1.3+seed*62.)*.002;
  vec4 center=modelViewMatrix*vec4(p,1.);
+ // Work in CSS pixels so the same gesture works at every zoom and DPR.
+ vec2 screen=center.xy/pixelSize;
+ float force=0.;
+ vec2 away=vec2(0.);
+ for(int i=0;i<8;i++){
+   vec2 delta=screen-trail[i].xy;
+   float f=(1.-smoothstep(0.,radius,length(delta)))*smoothstep(0.,1.,trail[i].z);
+   if(f>force){force=f;away=delta;}
+ }
+ if(force>0.){
+   vec2 jitter=vec2(cos(seed*142.),sin(seed*142.));
+   vec2 radial=normalize(away+radius*.24*jitter+vec2(.0001));
+   center.xy+=pixelSize*radius*force*(radial+.48*jitter+.36*vec2(-radial.y,radial.x));
+   center.z+=force*(.42+.8*seed);
+ }
+ blur=aperture*smoothstep(.22,2.2,abs(center.z+20.-focusZ));
  vec3 baseline=mat3(modelViewMatrix)*tangentLine;
  vec2 d=normalize(baseline.xy+vec2(.0001,0.));
  if(d.x<0.)d=-d;
@@ -42,17 +62,23 @@ void main(){
  center.z+=.021;
  gl_Position=projectionMatrix*center;
  tex=rect.xy+uv*rect.zw;
+ vec3 key=normalize(vec3(cos(stage*4.),.7,.65));
+ float light=abs(dot(normalMatrix*norm,key));
+ float sweep=exp(-pow(abs(center.x+center.y*.45-6.*(stage-.55)),2.));
  colorOut=paint(info.x,info.y*(.76+.54*facing))*(.62+.38*t);
+ colorOut*=1.+aperture*(light*.46+sweep*.32-.4);
+ colorOut+=force*vec3(.68,.48,.32);
 }
 `;
 const fragment = `
 uniform sampler2D letters;
+varying float blur;
 varying vec2 tex;
 varying vec3 colorOut;
 void main(){
- float a=texture2D(letters,tex).a;
+ float a=texture2D(letters,tex,blur*2.7).a;
  if(a<.055)discard;
- gl_FragColor=vec4(colorOut,min(1.,a*2.35));
+ gl_FragColor=vec4(colorOut,min(1.,a*2.35)*(1.-.6*blur));
 }`;
 export function createScene(canvas: HTMLCanvasElement) {
   const renderer = new T.WebGLRenderer({
@@ -65,7 +91,13 @@ export function createScene(canvas: HTMLCanvasElement) {
   camera.position.z = 20;
   const group = new T.Group();
   scene.add(group);
+  const trail = new Trail();
   const uniforms = {
+    trail: { value: trail.points },
+    pixelSize: { value: 1 },
+    radius: { value: 80 },
+    aperture: { value: 0 },
+    focusZ: { value: 0 },
     tint: { value: new T.Vector3() },
     stage: { value: 1 },
     morph: { value: 1 },
@@ -177,17 +209,27 @@ export function createScene(canvas: HTMLCanvasElement) {
     morph: number,
     clock: number,
     tint: string,
+    cinematic: boolean,
   ) {
     uniforms.tint.value.setFromColor(new T.Color(tint).convertLinearToSRGB());
+    const lens = shot(stage, cinematic);
+    zoom *= lens.zoom;
+    uniforms.aperture.value = lens.aperture;
+    uniforms.focusZ.value = lens.focus;
+    uniforms.pixelSize.value =
+      (camera.top - camera.bottom) / (innerHeight * zoom);
+    uniforms.radius.value = Math.min(110, Math.max(54, innerWidth * 0.085));
     edge.color.set(tint);
     group.rotation.set(
-      x + 0.018 * Math.sin(clock * 0.58),
-      y + 0.055 * Math.sin(clock * 0.42),
+      x + lens.pitch + 0.018 * Math.sin(clock * 0.58),
+      y + lens.yaw + 0.055 * Math.sin(clock * 0.42),
       0.012 * Math.sin(clock * 0.55),
       "XYZ",
     );
     group.position.y =
-      (innerWidth < 700 ? -0.06 : 0.14) - (1 - 1 / zoom) * 1.46;
+      (innerWidth < 700 ? -0.06 : 0.14) -
+      (1 - 1 / zoom) * 1.46 -
+      lens.aperture * 0.37;
     camera.zoom = zoom;
     camera.updateProjectionMatrix();
     uniforms.stage.value = stage;
@@ -198,5 +240,5 @@ export function createScene(canvas: HTMLCanvasElement) {
 
     renderer.render(scene, camera);
   }
-  return { draw, build, write, resize };
+  return { draw, build, write, resize, trail };
 }

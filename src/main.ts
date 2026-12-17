@@ -21,10 +21,13 @@ import {
   X,
   Link,
   Video,
+  Mail,
+  Flower2,
 } from "lucide";
 import { species, garden } from "./garden";
 import { createScene } from "./render";
 import { phrases } from "./phrases";
+import { prepareLetter, revealCount } from "./letter";
 import { fontStack } from "./text";
 import "./fonts.css";
 function get<T extends HTMLElement = HTMLElement>(s: string) {
@@ -49,6 +52,8 @@ const icons = {
   X,
   Link,
   Video,
+  Mail,
+  Flower2,
 };
 function icon(id: string, name: string, label: string) {
   const b = get(id);
@@ -120,14 +125,42 @@ let x = 0.32,
 const scene = canvas.getContext("webgl2", { alpha: true, antialias: true })
   ? createScene(canvas)
   : null;
+const cinematic = get<HTMLInputElement>("#cinematic");
+const particles = get<HTMLInputElement>("#particles");
+for (const toggle of [cinematic, particles]) {
+  toggle.disabled = !scene;
+  toggle.checked = !!scene && !reduced;
+  toggle.onchange = () => {
+    scene?.trail.clear();
+    draw();
+  };
+}
 let queued: number | undefined;
 let flat: ReturnType<typeof garden> | undefined;
+const writer = get<HTMLDialogElement>("#writer");
+const draft = get<HTMLTextAreaElement>("#letter");
+const reader = get("#reader");
+const reveal = get("#reveal");
+const submit = get<HTMLButtonElement>("#bloomLetter");
+const removeLetter = get<HTMLButtonElement>("#removeLetter");
+let letter = prepareLetter("");
+let revealed = -1;
+function updateLetter() {
+  if (reader.hidden) return;
+  const count = revealCount(letter.clusters.length, stage);
+  if (count === revealed) return;
+  revealed = count;
+  reveal.textContent = letter.clusters.slice(0, count).join("");
+  reveal.scrollTop = reveal.scrollHeight;
+}
 const words = () =>
-  phrase.value.trim()
-    ? [phrase.value.trim()]
-    : Object.entries(phrases)
-        .filter(([k]) => !lang.value || lang.value === k)
-        .map(([, v]) => v);
+  letter.pieces.length
+    ? letter.pieces
+    : phrase.value.trim()
+      ? [phrase.value.trim()]
+      : Object.entries(phrases)
+          .filter(([k]) => !lang.value || lang.value === k)
+          .map(([, v]) => v);
 function stats() {
   get("h1").textContent = species[id];
   get("#num").textContent = "0" + (id + 1);
@@ -136,9 +169,11 @@ function stats() {
     (100 / species.length) * (id + 1) + "%",
   );
   get("#stats").innerHTML =
-    Number(density.value).toLocaleString("en-US") +
-    " phrases" +
-    (words().length > 1 ? " <br>in " + words().length + " languages" : "");
+    (scene ? Number(density.value) : 5000).toLocaleString("en-US") +
+    (letter.pieces.length
+      ? " fragments <br>from your letter"
+      : " phrases" +
+        (words().length > 1 ? " <br>in " + words().length + " languages" : ""));
   Array.from(nav.children).forEach((el, i) =>
     el.setAttribute("aria-pressed", String(i === id)),
   );
@@ -153,6 +188,7 @@ function select(i: number) {
     queued = i;
     return;
   }
+  scene?.trail.clear();
   queued = undefined;
   id = (i + species.length) % species.length;
   color = chosenColors.get(id) ?? defaultColor(id);
@@ -227,7 +263,18 @@ function backdrop() {
   }
 }
 function draw() {
-  if (scene) scene.draw(x, y, zoom, stage, morph, time, colors[color]);
+  updateLetter();
+  if (scene)
+    scene.draw(
+      x,
+      y,
+      zoom,
+      stage,
+      morph,
+      time,
+      colors[color],
+      cinematic.checked,
+    );
   else if (flat) {
     const c = canvas.getContext("2d");
     if (!c) return;
@@ -289,6 +336,9 @@ function reset() {
 }
 function replay(reverse = false) {
   dialog.close();
+  queued = undefined;
+  scene?.trail.clear();
+  reader.hidden = !letter.pieces.length;
   stage = reverse ? 1 : 0;
   direction = reverse ? -1 : 1;
   morph = 1;
@@ -304,6 +354,46 @@ function focus() {
 }
 get("#prev").onclick = () => select(id - 1);
 get("#next").onclick = () => select(id + 1);
+function countDraft() {
+  get("#length").textContent = draft.value.length + " / 1200";
+  submit.disabled = !draft.value.trim();
+}
+get("#compose").onclick = () => {
+  draft.value = letter.clusters.join("");
+  removeLetter.hidden = !letter.pieces.length;
+  countDraft();
+  writer.showModal();
+  draft.focus();
+};
+draft.oninput = countDraft;
+get("#cancelLetter").onclick = () => writer.close();
+get("#hideLetter").onclick = () => {
+  reader.hidden = true;
+};
+function applyLetter(text: string) {
+  letter = prepareLetter(text);
+  revealed = -1;
+  reveal.textContent = "";
+  const active = letter.pieces.length > 0;
+  reader.hidden = !active;
+  phrase.disabled = active;
+  lang.disabled = active || !!phrase.value.trim();
+  writer.close();
+  stats();
+  scene?.write(words());
+  if (active && !reduced) replay();
+  else {
+    stage = 1;
+    direction = 1;
+    morph = 1;
+  }
+  draw();
+}
+submit.onclick = () => applyLetter(draft.value);
+removeLetter.onclick = () => {
+  draft.value = "";
+  applyLetter("");
+};
 get("#edit").onclick = () => dialog.showModal();
 get("#close").onclick = () => dialog.close();
 dialog.onclick = (e) => {
@@ -448,13 +538,23 @@ const distance = () => {
   const [a, b] = Array.from(pointers.values());
   return a && b ? Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) : 0;
 };
+function stir(e: PointerEvent) {
+  if (paused || !particles.checked || pointers.size > 1) return;
+  scene?.trail.push(
+    e.clientX - innerWidth / 2,
+    innerHeight / 2 - e.clientY,
+    time,
+  );
+}
 canvas.onpointerdown = (e) => {
+  stir(e);
   canvas.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, e);
   rotate(false);
 };
 canvas.onpointermove = (e) => {
   const p = pointers.get(e.pointerId);
+  if (!p || e.pointerType === "touch") stir(e);
   if (!p) return;
   const before = distance();
   pointers.set(e.pointerId, e);
@@ -468,7 +568,7 @@ canvas.onpointermove = (e) => {
 canvas.onlostpointercapture = (e) => pointers.delete(e.pointerId);
 canvas.ondblclick = reset;
 window.onkeydown = (e) => {
-  if (dialog.open) return;
+  if (dialog.open || writer.open) return;
   if (e.key === "ArrowRight") select(id + 1);
   if (e.key === "ArrowLeft") select(id - 1);
   if (
@@ -493,6 +593,7 @@ function frame(now: number) {
   last = now;
   if (!paused && !document.hidden) {
     time += dt;
+    scene?.trail.advance(dt);
     if (spin) y += dt * 0.21;
     stage = Math.max(
       0,

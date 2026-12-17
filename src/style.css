@@ -469,3 +469,154 @@ small {
     font-size: 19px;
   }
 }
+dialog {
+  max-height: 92dvh;
+  overflow-y: auto;
+}
+.row input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  margin: 0;
+  cursor: pointer;
+}
+
+[hidden],
+.focus #reader {
+  display: none;
+}
+.tools #compose {
+  color: var(--pink);
+  border-color: #ffadc947;
+  background: #ffadc90c;
+  padding: 0 16px;
+  font-size: 14px;
+}
+#writer {
+  margin: auto;
+  width: min(460px, 94vw);
+}
+#writer::backdrop {
+  background: #09070ba6;
+  backdrop-filter: blur(8px);
+}
+#letter {
+  font:
+    17px/1.75 "DM Sans",
+    Vazirmatn,
+    sans-serif;
+  resize: vertical;
+  color: inherit;
+  background: #100d15;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  width: 100%;
+  margin: 6px 0 12px;
+  max-height: 42dvh;
+}
+#letter:focus {
+  outline: 1px solid var(--pink);
+}
+#writer .row {
+  gap: 14px;
+}
+#writer .row:last-child {
+  margin: 22px 0 0;
+  justify-content: flex-end;
+}
+#writer #bloomLetter {
+  background: var(--pink);
+  color: #28121e;
+}
+#length {
+  white-space: nowrap;
+}
+#bloomLetter:disabled,
+input:disabled,
+select:disabled {
+  opacity: 0.5;
+}
+#reader {
+  position: fixed;
+  right: var(--pad);
+  top: 48%;
+  transform: translateY(-50%);
+  width: clamp(210px, 22vw, 380px);
+  padding: 16px 21px 24px;
+  border: 1px solid #ffadc92b;
+  border-radius: 22px;
+  background: #170f19cf;
+  backdrop-filter: blur(16px);
+}
+#reader .row {
+  color: var(--pink);
+  margin-bottom: 4px;
+}
+#reveal {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  min-height: 2em;
+  max-height: 40dvh;
+  font:
+    500 24px/1.45 "Cormorant Garamond",
+    Vazirmatn,
+    serif;
+}
+#reveal:dir(rtl) {
+  font-size: 19px;
+  line-height: 1.9;
+}
+@media (max-width: 940px), (max-aspect-ratio: 11/10) {
+  .tools #compose {
+    padding: 0;
+  }
+  #compose span {
+    display: none;
+  }
+  #reader {
+    width: auto;
+    top: auto;
+    bottom: calc(156px + env(safe-area-inset-bottom));
+    left: var(--pad);
+    transform: none;
+    padding: 10px 16px;
+  }
+  #reader .row {
+    float: right;
+    margin: 0 0 0 6px;
+  }
+  #reader .row > svg {
+    display: none;
+  }
+  #reveal,
+  #reveal:dir(rtl) {
+    font-size: 17px;
+    max-height: 16dvh;
+  }
+}
+@media (max-width: 390px) {
+  .brand {
+    font-size: 18px;
+    gap: 3px;
+  }
+  #mark {
+    width: 24px;
+  }
+}
+@media (max-width: 345px) {
+  #mark {
+    display: none;
+  }
+}
+@media (max-height: 520px) {
+  #reader {
+    bottom: 75px;
+    top: auto;
+    transform: none;
+  }
+  #reveal {
+    max-height: 26dvh;
+  }
+}

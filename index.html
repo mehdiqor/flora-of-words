@@ -18,6 +18,9 @@
         Words
       </div>
       <div class="tools">
+        <button id="compose" title="Love letter">
+          <i data-lucide="mail"></i><span>Love letter</span>
+        </button>
         <button id="edit">
           <i data-lucide="sliders-horizontal"></i><span>Customize</span></button
         ><button id="save" title="Save PNG">
@@ -28,7 +31,9 @@
       </div>
     </header>
     <main aria-live="polite">
-      <div class="counter"><span id="num"></span><b></b><span id="total"></span></div>
+      <div class="counter">
+        <span id="num"></span><b></b><span id="total"></span>
+      </div>
       <h1></h1>
       <div id="stats"></div>
       <div class="arrows">
@@ -82,6 +87,14 @@
         </select>
       </div>
       <div class="row">
+        <label for="cinematic">Cinematic bloom</label
+        ><input id="cinematic" type="checkbox" checked />
+      </div>
+      <div class="row">
+        <label for="particles">Interactive particles</label
+        ><input id="particles" type="checkbox" checked />
+      </div>
+      <div class="row">
         <label for="duration">Bloom duration</label><output>5s</output>
       </div>
       <input id="duration" type="range" min="2" max="12" value="5" />
@@ -92,6 +105,42 @@
       <small>Links exclude your personal message.</small
       ><button id="record"><i data-lucide="video"></i>Record bloom</button>
     </dialog>
+    <dialog id="writer" aria-labelledby="writerTitle">
+      <div class="row">
+        <h2 id="writerTitle">Love letter</h2>
+        <button id="cancelLetter" title="Close letter editor">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <label for="letter">Your words will form the petals.</label>
+      <textarea
+        id="letter"
+        rows="7"
+        dir="auto"
+        maxlength="1200"
+        autocomplete="off"
+        placeholder="My love,"
+      ></textarea>
+      <div class="row">
+        <small>Letters stay here and are excluded from links.</small
+        ><small id="length"></small>
+      </div>
+      <div class="row">
+        <button id="removeLetter">Remove</button
+        ><button id="bloomLetter">
+          <i data-lucide="flower-2"></i>Bloom letter
+        </button>
+      </div>
+    </dialog>
+    <aside id="reader" hidden aria-label="Your letter">
+      <div class="row">
+        <i data-lucide="mail"></i
+        ><button id="hideLetter" title="Hide letter">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <p dir="auto" id="reveal"></p>
+    </aside>
     <div id="status" role="status"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
