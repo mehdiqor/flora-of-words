@@ -24,7 +24,9 @@ import {
 } from "lucide";
 import { species, garden } from "./garden";
 import { createScene } from "./render";
-import { phrases } from "./text";
+import { phrases } from "./phrases";
+import { fontStack } from "./text";
+import "./fonts.css";
 function get<T extends HTMLElement = HTMLElement>(s: string) {
   const el = document.querySelector<T>(s);
   if (!el) throw Error(s);
@@ -89,6 +91,7 @@ const lang = get<HTMLSelectElement>("#lang"),
   duration = get<HTMLInputElement>("#duration");
 for (const key of Object.keys(phrases)) lang.add(new Option(key, key));
 lang.value = params.get("lang") || "";
+if (lang.selectedIndex < 0) lang.value = "";
 const quality = params.get("density");
 density.value =
   quality && ["5000", "12000", "22000"].includes(quality)
@@ -220,7 +223,7 @@ function draw() {
       h = canvas.height,
       s = Math.min(w / 5.6, h / 8) * zoom;
     c.clearRect(0, 0, w, h);
-    c.font = s * 0.04 + "px Georgia";
+    c.font = "500 " + s * 0.04 + "px " + fontStack;
     const lines = words();
     for (let i = 0; i < flat.pos.length / 3; i++) {
       const [a, b, z] = flat.pos.slice(i * 3, i * 3 + 3);
@@ -488,7 +491,11 @@ function frame(now: number) {
 document
   .querySelectorAll("button[title]")
   .forEach((b) => b.setAttribute("aria-label", b.getAttribute("title") || ""));
-await document.fonts.load("500 46px Vazirmatn", "دوستت دارم");
+await Promise.all(
+  ["Flora", "Vazirmatn"].map((f) =>
+    document.fonts.load("500 38px " + f, Object.values(phrases).join("")),
+  ),
+);
 build();
 resize();
 paint(color);

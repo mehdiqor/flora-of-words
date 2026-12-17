@@ -22,6 +22,19 @@ try {
     assert.equal(await page.locator("h1").innerText(), name);
   }
   await page.click("#edit");
+  assert.equal(await page.locator("#lang option").count(), 121);
+  for (const name of [
+    "Chinese",
+    "Japanese",
+    "Korean",
+    "Hindi",
+    "Persian",
+    "Zulu",
+    "",
+  ]) {
+    await page.selectOption("#lang", name);
+    assert.equal(await page.locator("#lang").inputValue(), name);
+  }
   await page.fill("#phrase", "دوستت دارم");
   await page.selectOption("#count", "5000");
   await page.locator("#duration").press("Home");

@@ -1,34 +1,15 @@
 import { CanvasTexture, LinearFilter } from "three";
-export const phrases = {
-  English: "I love you",
-  Persian: "دوستت دارم",
-  French: "Je t’aime",
-  Italian: "Ti amo",
-  Spanish: "Te amo",
-  German: "Ich liebe dich",
-  Portuguese: "Eu te amo",
-  Dutch: "Ik hou van je",
-  Swedish: "Jag älskar dig",
-  Danish: "Jeg elsker dig",
-  Finnish: "Rakastan sinua",
-  Turkish: "Seni seviyorum",
-  Arabic: "أحبك",
-  Greek: "Σ’ αγαπώ",
-  Polish: "Kocham cię",
-  Romanian: "Te iubesc",
-  Russian: "Я тебя люблю",
-  Ukrainian: "Я тебе кохаю",
-  Czech: "Miluji tě",
-  Hungarian: "Szeretlek",
-  Indonesian: "Aku cinta kamu",
-  Swahili: "Nakupenda",
-  Vietnamese: "Anh yêu em",
-  Norwegian: "Jeg elsker deg",
-};
+export const fontStack = "Flora, Vazirmatn, sans-serif";
+export function layout(size: number) {
+  if (size < 1 || size > 120) throw new RangeError("Expected 1–120 phrases");
+  if (size === 1) return { columns: 1, width: 512, height: 512, rowHeight: 68 };
+  return { columns: 4, width: 2048, height: 2048, rowHeight: 68 };
+}
 export function atlas(words: string[], count: number) {
   const c = document.createElement("canvas");
-  c.width = 2048;
-  c.height = 512;
+  const grid = layout(words.length);
+  c.width = grid.width;
+  c.height = grid.height;
   const ctx = c.getContext("2d");
   if (!ctx) throw Error("Canvas unavailable");
   ctx.fillStyle = "white";
@@ -37,18 +18,35 @@ export function atlas(words: string[], count: number) {
   const rects = words.map((word, i) => {
     const rtl = /[\u0590-\u08ff]/.test(word);
     ctx.direction = rtl ? "rtl" : "ltr";
-    ctx.font = rtl
-      ? "500 46px Vazirmatn, sans-serif"
-      : "bold 45px Georgia, serif";
-    const x = (i % 4) * 512 + 256,
-      y = Math.floor(i / 4) * 80 + 40;
-    const width = Math.min(490, ctx.measureText(word).width);
-    ctx.fillText(word, x, y + 3, 490);
+    ctx.font = "500 38px " + fontStack;
+    const x = ((i % grid.columns) + 0.5) * 512,
+      y = (Math.floor(i / grid.columns) + 0.5) * grid.rowHeight;
+    const metrics = ctx.measureText(word);
+    const width = Math.min(
+      490,
+      Math.max(
+        metrics.width,
+        2 * metrics.actualBoundingBoxLeft,
+        2 * metrics.actualBoundingBoxRight,
+      ),
+    );
+    const height =
+      metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(1, Math.min(1, 56 / Math.max(1, height)));
+    ctx.fillText(
+      word,
+      0,
+      (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2,
+      490,
+    );
+    ctx.restore();
     return [
-      (x - width / 2 - 5) / 2048,
-      1 - (y + 38) / 512,
-      (width + 10) / 2048,
-      76 / 512,
+      (x - width / 2 - 6) / c.width,
+      1 - (y + 32) / c.height,
+      (width + 12) / c.width,
+      64 / c.height,
     ];
   });
   const texture = new CanvasTexture(c);

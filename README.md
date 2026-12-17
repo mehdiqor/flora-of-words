@@ -10,6 +10,6 @@ Drag to orbit, pinch or scroll to zoom, double click to reset. Arrow keys select
 
 ## Implementation and limits
 
-The surface generator in src/garden.ts uses deterministic strip sampling. The WebGL renderer batches glyph phrases into one instanced draw with a depth surface and rim pass. The limited Canvas 2D fallback draws 5,000 phrases. Text may overlap at grazing angles. The 24 starter translations are draft examples pending human review. Some are gender-specific. The original HTML references and movie are excluded from the build. See public/NOTICE.txt for bundled dependencies.
+The surface generator in src/garden.ts uses deterministic strip sampling. The WebGL renderer batches glyph phrases into one instanced draw with a depth surface and rim pass. The limited Canvas 2D fallback draws 5,000 phrases. Text may overlap at grazing angles. The 120 language entries in src/phrases.ts are draft translations pending native review. Selected phrases were cross-checked with [Omniglot](https://omniglot.com/language/phrases/iloveyou.htm). Custom messages outside the bundled font subsets may need system fonts. Some are gender-specific. The original HTML references and movie are excluded from the build. See public/NOTICE.txt for bundled dependencies.
 
 Verified in headless Chromium with software WebGL. Performance on physical mobile devices and Safari remains unmeasured.

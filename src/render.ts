@@ -37,7 +37,7 @@ void main(){
  d=normalize(mix(d,vec2(1.,0.),.12));
  float facing=abs((normalMatrix*norm).z);
  float w=info.z*mix(.55,1.02,length(baseline.xy));
- float h=clamp(w*rect.w/(rect.z*4.),.018,.057);
+ float h=clamp(w*rect.w/rect.z,.018,.057);
  center.xy+=d*position.x*w+vec2(-d.y,d.x)*position.y*h;
  center.z+=.021;
  gl_Position=projectionMatrix*center;
