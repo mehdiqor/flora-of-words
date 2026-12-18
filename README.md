@@ -4,6 +4,20 @@ Grow interactive 3D flowers from words. Choose from ten species, bloom phrases i
 
 Open [dist/Flora.html](dist/Flora.html) directly after building. The entire scene, fonts, and license notices are embedded. For shareable style links, serve the contents of dist on a static host. Links point to the current host and exclude custom messages. Images and videos include the visible text.
 
+## Run the web app with Docker
+
+With Docker and Compose v2 installed, run this from the repository root:
+
+```sh
+docker compose up --build -d
+```
+
+Open [http://localhost:8080](http://localhost:8080). The server listens only on your computer. To change the port, set `FLORA_PORT=8090` in a `.env` file next to `compose.yaml` and run the command again.
+
+Repeat the build command after source changes. Run `docker compose down` to stop and remove the container.
+
+The image builds the web app with Node.js and serves the static files with unprivileged Nginx. No local Node.js installation or Android SDK is required. The standalone file is also available at [Flora.html](http://localhost:8080/Flora.html).
+
 ## Development
 
 Use Node 22.23 or later. Run `npm ci`, then `npm run dev -- --port 5187`. Run `npm test` for deterministic geometry checks across all densities and `npm run build` for type checking and static output. Run `npx playwright install chromium` and `npm run smoke` against the local server. FLORA_URL can also point to the built file.
