@@ -1,1 +1,7 @@
-export default { base: "./", build: { assetsInlineLimit: 0 } };
+export default {
+  base: "./",
+  build: {
+    assetsInlineLimit: 0,
+    rollupOptions: { output: { inlineDynamicImports: true } },
+  },
+};

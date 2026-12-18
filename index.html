@@ -36,6 +36,10 @@
       </div>
       <h1></h1>
       <div id="stats"></div>
+      <div class="actions">
+        <button id="arrange"><i data-lucide="flower-2"></i>Bouquet</button>
+        <button id="gift"><i data-lucide="gift"></i>Gift</button>
+      </div>
       <div class="arrows">
         <button id="prev" title="Previous flower">
           <i data-lucide="arrow-left"></i></button
@@ -70,13 +74,17 @@
         <h2>Customize</h2>
         <button id="close" title="Close"><i data-lucide="x"></i></button>
       </div>
+      <div class="row">
+        <label for="adaptive">Adaptive resolution</label
+        ><input id="adaptive" type="checkbox" checked />
+      </div>
       <label for="phrase">Personal message</label>
       <input id="phrase" dir="auto" maxlength="36" placeholder="I love you" />
       <label for="lang">Language</label
       ><select id="lang">
         <option value="">All languages</option>
       </select>
-      <label>Petal color</label>
+      <label id="petalLabel">Petal color</label>
       <div id="colors"></div>
       <div class="row">
         <label for="count">Phrase density</label
@@ -103,6 +111,14 @@
         ><button id="reverse">Scatter</button>
       </div>
       <small>Links exclude your personal message.</small
+      ><label for="format" class="studio">Studio export</label
+      ><select id="format">
+        <option value="screen">Screen</option>
+        <option value="3840x2160">4K · 3840 × 2160</option>
+        <option value="1080x1920">Story / Reel · 1080 × 1920</option>
+        <option value="2160x3840">Vertical 4K · 2160 × 3840</option>
+        <option value="1080x1080">Square · 1080 × 1080</option></select
+      ><button id="studioSave">Save PNG</button
       ><button id="record"><i data-lucide="video"></i>Record bloom</button>
     </dialog>
     <dialog id="writer" aria-labelledby="writerTitle">
@@ -131,6 +147,55 @@
           <i data-lucide="flower-2"></i>Bloom letter
         </button>
       </div>
+    </dialog>
+    <dialog id="builder" aria-label="Bouquet builder">
+      <div class="row">
+        <h2>Bouquet</h2>
+        <button data-close title="Close bouquet">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div id="stems"></div>
+      <button id="addStem">+ Add flower</button>
+      <div class="row">
+        <button id="single">Single flower</button
+        ><button class="primary" id="applyMix">Arrange</button>
+      </div>
+    </dialog>
+    <dialog id="gifts" aria-label="Create a gift">
+      <div class="row">
+        <h2>Send a gift</h2>
+        <button data-close title="Close gift"><i data-lucide="x"></i></button>
+      </div>
+      <label for="recipient">For</label
+      ><input
+        id="recipient"
+        maxlength="60"
+        dir="auto"
+        placeholder="Their name"
+      />
+      <label for="note">Gift message</label
+      ><textarea id="note" dir="auto" rows="4" maxlength="360"></textarea>
+      <small
+        >Anyone with the link can read the name and message. Your love letter
+        stays private.</small
+      >
+      <button id="copyGift" class="primary">Copy gift link</button>
+      <small id="linkInfo"></small>
+      <details>
+        <summary>Open a gift link</summary>
+        <input
+          aria-label="Gift link"
+          id="pasteGift"
+          placeholder="Paste a gift link"
+        /><button id="openLink">Open gift</button>
+      </details>
+    </dialog>
+    <dialog id="card" aria-label="Open your gift">
+      <i data-lucide="gift"></i>
+      <h2 dir="auto" id="dedication"></h2>
+      <p id="inscription" dir="auto"></p>
+      <button class="primary" id="unwrap">Open flowers</button>
     </dialog>
     <aside id="reader" hidden aria-label="Your letter">
       <div class="row">

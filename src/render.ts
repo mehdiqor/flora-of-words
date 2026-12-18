@@ -1,12 +1,14 @@
 import * as T from "three";
-import { garden } from "./garden";
+import { garden, type Stem } from "./garden";
 import { atlas } from "./text";
 import { shot, Trail } from "./motion";
 const common = `
 uniform float stage, morph, clockTime;
-uniform vec3 tint;
+uniform vec3 pigments[5];
 varying vec3 colorOut;
 vec3 paint(float region,float brightness){
+ vec3 tint=pigments[int(region/10.)];
+ region=mod(region,10.);
  vec3 pigment=region>3.5?vec3(.88,.43,.115):region<.5?tint:region<2.5?vec3(.27,.79,.57):vec3(1.,.68,.22);
  return pigment*brightness+mix(vec3(0.),vec3(.44,.36,.33),smoothstep(.86,1.32,brightness));
 }
@@ -27,6 +29,8 @@ varying vec2 tex;
 varying float blur;
 uniform float aperture, focusZ, pixelSize, radius;
 uniform vec3 trail[8];
+uniform bool stirring;
+uniform float closeUp;
 void main(){
  float seed=info.w;
  float t=smoothstep(seed*.21,.48+seed*.14,stage);
@@ -39,7 +43,7 @@ void main(){
  vec2 screen=center.xy/pixelSize;
  float force=0.;
  vec2 away=vec2(0.);
- for(int i=0;i<8;i++){
+ if(stirring) for(int i=0;i<8;i++){
    vec2 delta=screen-trail[i].xy;
    float f=(1.-smoothstep(0.,radius,length(delta)))*smoothstep(0.,1.,trail[i].z);
    if(f>force){force=f;away=delta;}
@@ -54,10 +58,12 @@ void main(){
  vec3 baseline=mat3(modelViewMatrix)*tangentLine;
  vec2 d=normalize(baseline.xy+vec2(.0001,0.));
  if(d.x<0.)d=-d;
- d=normalize(mix(d,vec2(1.,0.),.12));
+ d=normalize(mix(d,vec2(1.,0.),.12+.48*closeUp));
  float facing=abs((normalMatrix*norm).z);
  float w=info.z*mix(.55,1.02,length(baseline.xy));
+ w*=mix(1.,.84,closeUp);
  float h=clamp(w*rect.w/rect.z,.018,.057);
+ if(closeUp>0. && seed>1.-closeUp*.45*(1.-facing)){gl_Position=vec4(2.,2.,2.,1.);return;}
  center.xy+=d*position.x*w+vec2(-d.y,d.x)*position.y*h;
  center.z+=.021;
  gl_Position=projectionMatrix*center;
@@ -98,7 +104,9 @@ export function createScene(canvas: HTMLCanvasElement) {
     radius: { value: 80 },
     aperture: { value: 0 },
     focusZ: { value: 0 },
-    tint: { value: new T.Vector3() },
+    pigments: { value: Array.from({ length: 5 }, () => new T.Vector3()) },
+    stirring: { value: false },
+    closeUp: { value: 0 },
     stage: { value: 1 },
     morph: { value: 1 },
     clockTime: { value: 0 },
@@ -137,9 +145,9 @@ export function createScene(canvas: HTMLCanvasElement) {
   cloud.renderOrder = 2;
   group.add(skin, lines, cloud);
   let data: ReturnType<typeof garden> | undefined;
-  function build(id: number, n: number, words: string[]) {
+  function build(id: number, n: number, words: string[], stems: Stem[]) {
     const old = data;
-    data = garden(id, n);
+    data = garden(id, n, stems);
     skin.geometry.dispose();
     lines.geometry.dispose();
     cloud.geometry.dispose();
@@ -175,8 +183,18 @@ export function createScene(canvas: HTMLCanvasElement) {
     set("info", data.meta, 4);
     write(words);
   }
+  let cachedKey = "";
+  let cachedUV: Float32Array | undefined;
   function write(words: string[]) {
-    const { texture, uv } = atlas(words, cloud.geometry.instanceCount);
+    const key = JSON.stringify([cloud.geometry.instanceCount, words]);
+    if (key !== cachedKey || !cachedUV) {
+      const built = atlas(words, cloud.geometry.instanceCount);
+      uniforms.letters.value.dispose();
+      uniforms.letters.value = built.texture;
+      cachedUV = built.uv;
+      cachedKey = key;
+    }
+    const uv = cachedUV;
     const attr = cloud.geometry.getAttribute("rect");
     if (attr) {
       attr.array.set(uv);
@@ -186,12 +204,17 @@ export function createScene(canvas: HTMLCanvasElement) {
         "rect",
         new T.InstancedBufferAttribute(uv, 4),
       );
-    uniforms.letters.value.dispose();
-    uniforms.letters.value = texture;
   }
-  function resize(dpr: number) {
-    const aspect = innerWidth / innerHeight;
-    const h = Math.max(innerWidth <= 850 ? 10.9 : 7.85, 5.75 / aspect);
+  let height = innerHeight;
+  function resize(
+    dpr: number,
+    width = innerWidth,
+    hPixels = innerHeight,
+    studio = false,
+  ) {
+    height = hPixels;
+    const aspect = width / height;
+    const h = Math.max(!studio && width <= 940 ? 10.9 : 7.85, 5.75 / aspect);
     Object.assign(camera, {
       top: h / 2,
       bottom: -h / 2,
@@ -199,7 +222,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       right: (h * aspect) / 2,
     });
     renderer.setPixelRatio(dpr);
-    renderer.setSize(innerWidth, innerHeight, false);
+    renderer.setSize(width, height, false);
   }
   function draw(
     x: number,
@@ -208,18 +231,23 @@ export function createScene(canvas: HTMLCanvasElement) {
     stage: number,
     morph: number,
     clock: number,
-    tint: string,
+    tints: string[],
     cinematic: boolean,
   ) {
-    uniforms.tint.value.setFromColor(new T.Color(tint).convertLinearToSRGB());
+    tints.forEach((value, i) =>
+      uniforms.pigments.value[i].setFromColor(
+        new T.Color(value).convertLinearToSRGB(),
+      ),
+    );
+    uniforms.stirring.value = trail.points.some((v, i) => i % 3 === 2 && v > 0);
+    uniforms.closeUp.value = T.MathUtils.smoothstep(zoom, 1.8, 5);
     const lens = shot(stage, cinematic);
     zoom *= lens.zoom;
     uniforms.aperture.value = lens.aperture;
     uniforms.focusZ.value = lens.focus;
-    uniforms.pixelSize.value =
-      (camera.top - camera.bottom) / (innerHeight * zoom);
+    uniforms.pixelSize.value = (camera.top - camera.bottom) / (height * zoom);
     uniforms.radius.value = Math.min(110, Math.max(54, innerWidth * 0.085));
-    edge.color.set(tint);
+    edge.color.set(tints[0]);
     group.rotation.set(
       x + lens.pitch + 0.018 * Math.sin(clock * 0.58),
       y + lens.yaw + 0.055 * Math.sin(clock * 0.42),
@@ -236,7 +264,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     uniforms.morph.value = morph;
     uniforms.clockTime.value = clock;
     skin.visible = morph >= 1 && stage > 0.6;
-    lines.visible = skin.visible && stage > 0.92;
+    lines.visible = skin.visible && stage > 0.92 && tints.length === 1;
 
     renderer.render(scene, camera);
   }

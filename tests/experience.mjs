@@ -71,6 +71,12 @@ try {
   await tick(25);
   await snap("end");
   assert.deepEqual(errors, []);
+  await tick(40, 50);
+  assert.ok(
+    await p.evaluate(
+      () => document.querySelector("#flower").width < innerWidth,
+    ),
+  );
   const message =
     "عزیزم،\nدوستت دارم. هر گلبرگ این گل یک خاطره از روزهای خوب ماست. 🌷";
   await click("#compose");

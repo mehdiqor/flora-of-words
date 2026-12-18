@@ -1,3 +1,4 @@
+import { encode, videoConfig } from "./studio";
 import "@fontsource/cormorant-garamond/latin-500.css";
 import "@fontsource/cormorant-garamond/latin-600.css";
 import "@fontsource/dm-sans/latin-400.css";
@@ -23,8 +24,17 @@ import {
   Video,
   Mail,
   Flower2,
+  Gift,
+  ChevronRight,
 } from "lucide";
-import { species, garden } from "./garden";
+import {
+  native,
+  linkBase,
+  listenForGifts,
+  readLink,
+  saveFile,
+} from "./platform";
+import { species, garden, type Stem } from "./garden";
 import { createScene } from "./render";
 import { phrases } from "./phrases";
 import { prepareLetter, revealCount } from "./letter";
@@ -54,6 +64,8 @@ const icons = {
   Video,
   Mail,
   Flower2,
+  Gift,
+  ChevronRight,
 };
 function icon(id: string, name: string, label: string) {
   const b = get(id);
@@ -76,6 +88,11 @@ const glyphs = [
   radial(5, "M0 0Q-8-5-4-10Q-2-12 0-9Q2-12 4-10Q8-5 0 0M0 0V-5"),
   radial(8, "M0 0Q-8-10 0-11Q4-11 2-8M0 0L4-8"),
   radial(14, "M-1  -5Q-3 -8 0 -12Q3 -8 1 -5Z") + '<circle r="5"/>',
+  '<path d="M0 12V1M-9-10Q-9 12 0 1Q9 12 9-10L4-5L0-11L-4-5Z"/>',
+  radial(5, "M0 0Q-10-10 0-11Q10-10 0 0"),
+  radial(9, "M0 0Q-4-6 0-12Q4-6 0 0"),
+  radial(6, "M0-4Q-7-10 0-12Q7-10 0-4") + '<circle r="4"/>',
+  '<path d="M0 12V-12M0 0Q-11-8-6-8L0 0L6-8Q11-8 0 0M0 6L-7-1M0 6L7-1"/>',
 ];
 const nav = get("nav"),
   dialog = get<HTMLDialogElement>("dialog"),
@@ -109,7 +126,26 @@ duration.value = params.get("speed") || "5";
 let id = Math.max(0, species.indexOf(params.get("flower") || "")),
   color = colors.indexOf("#" + params.get("color"));
 const defaultColor = (index: number) =>
-  species[index] === "Sunflower" ? 4 : 0;
+  [0, 0, 0, 0, 4, 1, 2, 5, 4, 2][index] ?? 0;
+const names = ["Rose", "Coral", "Lavender", "Sky", "Honey", "Pearl"];
+function parseMix(value: string | null): Stem[] {
+  const parts = value?.split(",") ?? [];
+  if (
+    parts.length < 2 ||
+    parts.length > 5 ||
+    parts.some((part) => !/^\d[0-5]$/.test(part))
+  )
+    return [];
+  return parts.map((part) => ({ id: Number(part[0]), color: Number(part[1]) }));
+}
+let mix = parseMix(params.get("mix"));
+let pageStart = id < 5 ? 0 : 5;
+const builder = get<HTMLDialogElement>("#builder");
+const gifts = get<HTMLDialogElement>("#gifts");
+const card = get<HTMLDialogElement>("#card");
+const adaptive = get<HTMLInputElement>("#adaptive");
+let resolution = 1;
+
 if (color < 0) color = defaultColor(id);
 const chosenColors = new Map([[id, color]]);
 get("#total").textContent = String(species.length).padStart(2, "0");
@@ -162,8 +198,10 @@ const words = () =>
           .filter(([k]) => !lang.value || lang.value === k)
           .map(([, v]) => v);
 function stats() {
-  get("h1").textContent = species[id];
-  get("#num").textContent = "0" + (id + 1);
+  get("h1").textContent = mix.length ? "Bouquet" : species[id];
+  get("#colors").hidden = get("#petalLabel").hidden = !!mix.length;
+  get(".counter").hidden = !!mix.length;
+  get("#num").textContent = String(id + 1).padStart(2, "0");
   document.documentElement.style.setProperty(
     "--progress",
     (100 / species.length) * (id + 1) + "%",
@@ -174,14 +212,15 @@ function stats() {
       ? " fragments <br>from your letter"
       : " phrases" +
         (words().length > 1 ? " <br>in " + words().length + " languages" : ""));
-  Array.from(nav.children).forEach((el, i) =>
-    el.setAttribute("aria-pressed", String(i === id)),
-  );
+  Array.from(nav.querySelectorAll("button[data-species]")).forEach((el, i) => {
+    el.toggleAttribute("hidden", i < pageStart || i >= pageStart + 5);
+    el.setAttribute("aria-pressed", String(!mix.length && i === id));
+  });
 }
 function build() {
   stats();
-  if (scene) scene.build(id, +density.value, words());
-  else flat = garden(id, 5000);
+  if (scene) scene.build(id, +density.value, words(), mix);
+  else flat = garden(id, 5000, mix);
 }
 function select(i: number) {
   if (morph < 1 && !paused) {
@@ -191,6 +230,8 @@ function select(i: number) {
   scene?.trail.clear();
   queued = undefined;
   id = (i + species.length) % species.length;
+  mix = [];
+  pageStart = id < 5 ? 0 : 5;
   color = chosenColors.get(id) ?? defaultColor(id);
   morph = paused || reduced || !scene ? 1 : 0;
   stage = 1;
@@ -206,9 +247,88 @@ species.forEach((s, i) => {
     glyphs[i] +
     "</svg>" +
     s;
+  b.dataset.species = s;
   b.onclick = () => select(i);
   nav.append(b);
 });
+const more = document.createElement("button");
+more.id = "more";
+more.title = "More flowers";
+more.innerHTML = '<i data-lucide="chevron-right"></i>';
+more.onclick = () => {
+  pageStart = pageStart ? 0 : 5;
+  stats();
+};
+nav.append(more);
+let pending: Stem[] = [];
+function renderStems() {
+  const rows = get("#stems");
+  rows.replaceChildren();
+  pending.forEach((item, i) => {
+    const row = document.createElement("div");
+    row.className = "row";
+    const flower = document.createElement("select"),
+      shade = document.createElement("select");
+    flower.setAttribute("aria-label", "Flower " + (i + 1));
+    shade.setAttribute("aria-label", "Color " + (i + 1));
+    species.forEach((s) => flower.add(new Option(s)));
+    names.forEach((s) => shade.add(new Option(s)));
+    flower.selectedIndex = item.id;
+    shade.selectedIndex = item.color;
+    shade.style.color = colors[item.color];
+    flower.onchange = () => {
+      item.id = flower.selectedIndex;
+      item.color = defaultColor(item.id);
+      renderStems();
+    };
+    shade.onchange = () => {
+      item.color = shade.selectedIndex;
+      shade.style.color = colors[item.color];
+    };
+    const remove = document.createElement("button");
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", "Remove flower " + (i + 1));
+    remove.disabled = pending.length <= 2;
+    remove.onclick = () => {
+      pending.splice(i, 1);
+      renderStems();
+    };
+    row.append(flower, shade, remove);
+    rows.append(row);
+  });
+  get<HTMLButtonElement>("#addStem").disabled = pending.length >= 5;
+}
+get("#arrange").onclick = () => {
+  pending = mix.length
+    ? mix.map((s) => ({ ...s }))
+    : [
+        { id, color },
+        { id: 1, color: 5 },
+        { id: 9, color: 2 },
+      ];
+  renderStems();
+  builder.showModal();
+};
+get("#addStem").onclick = () => {
+  pending.push({ id: 4, color: 4 });
+  renderStems();
+};
+get("#single").onclick = () => {
+  builder.close();
+  select(id);
+};
+get("#applyMix").onclick = () => {
+  mix = pending;
+  queued = undefined;
+  builder.close();
+  stage = direction = 1;
+  morph = reduced || paused ? 1 : 0;
+  build();
+  reset();
+};
+document
+  .querySelectorAll<HTMLButtonElement>("[data-close]")
+  .forEach((b) => (b.onclick = () => b.closest("dialog")?.close()));
 const palette = get("#colors");
 function paint(i: number) {
   color = i;
@@ -221,7 +341,7 @@ function paint(i: number) {
 colors.forEach((c, i) => {
   const b = document.createElement("button");
   b.style.background = c;
-  b.title = ["Rose", "Coral", "Lavender", "Sky", "Honey", "Pearl"][i];
+  b.title = names[i];
   b.onclick = () => paint(i);
   palette.append(b);
 });
@@ -272,7 +392,7 @@ function draw() {
       stage,
       morph,
       time,
-      colors[color],
+      mix.length ? mix.map((s) => colors[s.color]) : [colors[color]],
       cinematic.checked,
     );
   else if (flat) {
@@ -287,10 +407,10 @@ function draw() {
     for (let i = 0; i < flat.pos.length / 3; i++) {
       const [a, b, z] = flat.pos.slice(i * 3, i * 3 + 3);
       c.fillStyle =
-        flat.meta[4 * i] === 4
+        flat.meta[4 * i] % 10 === 4
           ? "#994712"
-          : flat.meta[4 * i] === 0
-            ? colors[color]
+          : flat.meta[4 * i] % 10 === 0
+            ? colors[mix[Math.floor(flat.meta[4 * i] / 10)]?.color ?? color]
             : "#64c997";
       c.fillText(
         lines[i % lines.length],
@@ -303,11 +423,44 @@ function draw() {
     }
   }
 }
+let slowFrames = 0,
+  fastFrames = 0;
+function tune(dt: number) {
+  if (
+    !adaptive.checked ||
+    !scene ||
+    capture ||
+    dt <= 0 ||
+    stage !== 1 ||
+    morph !== 1
+  )
+    return;
+  slowFrames = dt > 0.038 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+  fastFrames = dt < 0.021 ? fastFrames + 1 : 0;
+  if (slowFrames >= 36 || fastFrames >= 200) {
+    const target = Math.max(
+      0.55,
+      Math.min(1, resolution + (slowFrames >= 36 ? -0.15 : 0.1)),
+    );
+    fastFrames = slowFrames = 0;
+    if (target !== resolution) {
+      resolution = target;
+      resize();
+    }
+  }
+}
+adaptive.onchange = () => {
+  resolution = 1;
+  slowFrames = fastFrames = 0;
+  resize();
+};
 function resize() {
+  if (capture) return;
   backdrop();
   if (scene)
     scene.resize(
-      +density.value === 5000 ? 1 : +density.value === 12000 ? 1.5 : 2,
+      resolution *
+        (+density.value === 5000 ? 1 : +density.value === 12000 ? 1.5 : 2),
     );
   else {
     canvas.width = dust.width;
@@ -430,7 +583,7 @@ function notify(msg: string) {
   clearTimeout(timeout);
   timeout = window.setTimeout(() => (get("#status").textContent = ""), 2500);
 }
-get("#share").onclick = async () => {
+function styleParams() {
   const hash = new URLSearchParams({
     flower: species[id],
     color: colors[color].slice(1),
@@ -438,7 +591,13 @@ get("#share").onclick = async () => {
     speed: duration.value,
     lang: lang.value,
   });
-  const url = location.href.split("#")[0] + "#" + hash;
+  if (mix.length)
+    hash.set("mix", mix.map((s) => String(s.id) + s.color).join(","));
+  return hash;
+}
+get("#share").onclick = async () => {
+  const url =
+    (native ? linkBase() : location.href.split("#")[0]) + "#" + styleParams();
   try {
     await navigator.clipboard.writeText(url);
     dialog.close();
@@ -447,16 +606,109 @@ get("#share").onclick = async () => {
     prompt("Copy style link", url);
   }
 };
-function download(blob: Blob, extension: string) {
-  const a = document.createElement("a");
-  a.download = "Flora-" + species[id] + "." + extension;
-  a.href = URL.createObjectURL(blob);
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+const recipient = get<HTMLInputElement>("#recipient"),
+  note = get<HTMLTextAreaElement>("#note");
+const info = get("#linkInfo");
+get("#gift").onclick = () => {
+  info.textContent = linkBase().startsWith("floraofwords:")
+    ? "Open with the Android app or paste into Open a gift link."
+    : "";
+  gifts.showModal();
+};
+get("#copyGift").onclick = async () => {
+  if (!recipient.value.trim() || !note.value.trim()) {
+    info.textContent = "Enter a name and a message.";
+    return;
+  }
+  const hash = styleParams();
+  hash.set("to", recipient.value.trim());
+  hash.set("note", note.value.trim());
+  const url = linkBase() + "#" + hash;
+  try {
+    await navigator.clipboard.writeText(url);
+    info.textContent = "Gift link copied.";
+  } catch {
+    prompt("Copy gift link", url);
+  }
+};
+function openGift(value: string) {
+  try {
+    const fields = readLink(value);
+    location.hash = fields.toString();
+    location.reload();
+  } catch {
+    info.textContent = "Check the gift link.";
+  }
+}
+get("#openLink").onclick = () =>
+  openGift(get<HTMLInputElement>("#pasteGift").value.trim());
+function greeting() {
+  const to = params.get("to")?.trim().slice(0, 60);
+  const message = params.get("note")?.trim().slice(0, 360);
+  if (!to || !message) return;
+  get("#dedication").textContent = to;
+  get("#inscription").textContent = message;
+  card.showModal();
+  get("#unwrap").onclick = () => {
+    card.close();
+    applyLetter(message);
+  };
+}
+const format = get<HTMLSelectElement>("#format");
+function outputCanvas(video: boolean) {
+  const result = document.createElement("canvas");
+  const scale = video
+    ? Math.min(1, 1920 / Math.max(dust.width, dust.height))
+    : 1;
+  const [width, height] =
+    format.value === "screen"
+      ? [dust.width * scale, dust.height * scale]
+      : format.value.split("x").map(Number);
+  result.width = 2 * Math.round(width / 2);
+  result.height = 2 * Math.round(height / 2);
+  return result;
+}
+function frameOutput(out: HTMLCanvasElement) {
+  if (format.value === "screen") {
+    draw();
+    return;
+  }
+  scene?.resize(1, out.width, out.height, true);
+  if (!scene) {
+    canvas.width = out.width;
+    canvas.height = out.height;
+  }
+  scene?.trail.clear();
+  draw();
+}
+async function download(blob: Blob, extension: string) {
+  try {
+    await saveFile(
+      blob,
+      "Flora-" +
+        (mix.length ? "Bouquet" : species[id]) +
+        "-" +
+        Date.now() +
+        "." +
+        extension,
+    );
+  } catch {
+    notify("Could not share file. Try a smaller size.");
+  }
 }
 let capture: CanvasRenderingContext2D | null = null;
 function composite(c: CanvasRenderingContext2D) {
-  c.drawImage(dust, 0, 0, c.canvas.width, c.canvas.height);
+  const scale = Math.max(
+    c.canvas.width / dust.width,
+    c.canvas.height / dust.height,
+  );
+  c.drawImage(
+    dust,
+    (c.canvas.width - dust.width * scale) / 2,
+    (c.canvas.height - dust.height * scale) / 2,
+    dust.width * scale,
+    dust.height * scale,
+  );
   c.drawImage(canvas, 0, 0, c.canvas.width, c.canvas.height);
 }
 const record = get<HTMLButtonElement>("#record");
@@ -464,20 +716,67 @@ record.disabled =
   typeof MediaRecorder === "undefined" ||
   typeof canvas.captureStream !== "function";
 if (record.disabled) record.textContent = "Recording unavailable";
-record.onclick = () => {
-  const output = document.createElement("canvas");
-  const scale = Math.min(1, 1920 / Math.max(dust.width, dust.height));
-  output.width = 2 * Math.round((dust.width * scale) / 2);
-  output.height = 2 * Math.round((dust.height * scale) / 2);
+record.onclick = async () => {
+  const output = outputCanvas(true);
+  if (format.value !== "screen") {
+    record.disabled = true;
+    const config = await videoConfig(output).catch(() => undefined);
+    if (config) {
+      const seconds = Number(duration.value);
+      const context = output.getContext("2d");
+      if (!context) {
+        record.disabled = false;
+        return;
+      }
+      const start = time,
+        heading = y,
+        wasPaused = paused;
+      try {
+        replay();
+        pause(true);
+        capture = context;
+        document.body.classList.add("recording");
+        frameOutput(output);
+        clearTimeout(timeout);
+        const blob = await encode(output, config, seconds + 1, (t) => {
+          time = start + t;
+          if (spin) y = heading + t * 0.21;
+          stage = Math.min(1, t / seconds);
+          draw();
+          composite(context);
+          get("#status").textContent =
+            "Rendering " + Math.ceil((100 * t) / (seconds + 1)) + "%";
+        });
+        get("#status").textContent = "";
+        await download(blob, "webm");
+      } catch {
+        notify("Video export failed. Try a smaller size.");
+      } finally {
+        capture = null;
+        record.disabled = false;
+        stage = 1;
+        document.body.classList.remove("recording");
+        pause(wasPaused);
+        resize();
+      }
+      return;
+    }
+    record.disabled = false;
+  }
   const stream = output.captureStream(30);
   const stop = () => {
     capture = null;
+    document.body.classList.remove("recording");
+    resize();
     record.disabled = false;
     stream.getTracks().forEach((t) => t.stop());
     get("#status").textContent = "";
   };
   try {
-    const recorder = new MediaRecorder(stream, { videoBitsPerSecond: 9000000 });
+    const recorder = new MediaRecorder(stream, {
+      videoBitsPerSecond:
+        output.width * output.height > 4000000 ? 30000000 : 9000000,
+    });
     const chunks: Blob[] = [];
     recorder.ondataavailable = (e) => {
       if (e.data.size) chunks.push(e.data);
@@ -501,7 +800,8 @@ record.onclick = () => {
     clearTimeout(timeout);
     get("#status").textContent = "Recording bloom…";
     replay();
-    draw();
+    document.body.classList.add("recording");
+    frameOutput(output);
     composite(capture);
     recorder.start();
     setTimeout(
@@ -516,18 +816,25 @@ record.onclick = () => {
     notify("Recording unavailable");
   }
 };
-get("#save").onclick = () => {
-  draw();
-  const out = document.createElement("canvas");
-  out.width = dust.width;
-  out.height = dust.height;
+get("#save").onclick = get("#studioSave").onclick = () => {
+  if (capture) return;
+  dialog.close();
+  const out = outputCanvas(false);
   const c = out.getContext("2d");
-  if (!c) return;
-  composite(c);
-  out.toBlob((blob) => {
-    if (!blob) return;
-    download(blob, "png");
-  });
+  if (!c) {
+    notify("Cannot create image at this size.");
+    return;
+  }
+  try {
+    frameOutput(out);
+    composite(c);
+    out.toBlob((blob) => {
+      if (blob) void download(blob, "png");
+      else notify("Try a smaller image size.");
+    });
+  } finally {
+    resize();
+  }
 };
 canvas.onwheel = (e) => {
   e.preventDefault();
@@ -568,7 +875,7 @@ canvas.onpointermove = (e) => {
 canvas.onlostpointercapture = (e) => pointers.delete(e.pointerId);
 canvas.ondblclick = reset;
 window.onkeydown = (e) => {
-  if (dialog.open || writer.open) return;
+  if (capture || document.querySelector("dialog[open]")) return;
   if (e.key === "ArrowRight") select(id + 1);
   if (e.key === "ArrowLeft") select(id - 1);
   if (
@@ -592,6 +899,7 @@ function frame(now: number) {
   const dt = last ? Math.min(capture ? 1 : 0.1, (now - last) / 1000) : 0;
   last = now;
   if (!paused && !document.hidden) {
+    tune(dt);
     time += dt;
     scene?.trail.advance(dt);
     if (spin) y += dt * 0.21;
@@ -621,3 +929,14 @@ pause(paused);
 rotate(false);
 reset();
 requestAnimationFrame(frame);
+greeting();
+window.addEventListener("hashchange", () => location.reload());
+if (native)
+  await listenForGifts((value) => {
+    if (value.startsWith("floraofwords://gift/") && value.includes("#")) {
+      const hash = value.slice(value.indexOf("#"));
+      if (new URLSearchParams(hash.slice(1)).toString() !== params.toString()) {
+        location.hash = hash;
+      }
+    }
+  });

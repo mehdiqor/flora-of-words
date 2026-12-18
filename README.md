@@ -1,6 +1,6 @@
 # Flora of Words
 
-Grow interactive 3D flowers from words. Choose from five species, bloom phrases in 120 languages, or turn a personal letter into petals. The app runs in the browser with TypeScript, Vite, and Three.js.
+Grow interactive 3D flowers from words. Choose from ten species, bloom phrases in 120 languages, or turn a personal letter into petals. The app runs in the browser with TypeScript, Vite, and Three.js.
 
 Open [dist/Flora.html](dist/Flora.html) directly after building. The entire scene, fonts, and license notices are embedded. For shareable style links, serve the contents of dist on a static host. Links point to the current host and exclude custom messages. Images and videos include the visible text.
 
@@ -8,7 +8,7 @@ Open [dist/Flora.html](dist/Flora.html) directly after building. The entire scen
 
 Use Node 22.23 or later. Run `npm ci`, then `npm run dev -- --port 5187`. Run `npm test` for deterministic geometry checks across all densities and `npm run build` for type checking and static output. Run `npx playwright install chromium` and `npm run smoke` against the local server. FLORA_URL can also point to the built file.
 
-Choose Rose, Lily, Sakura, Lycoris or Sunflower. Each flower remembers its own color during a session. Sunflower opens in honey gold with two staggered rings of petals and a spiral disk.
+Choose Rose, Lily, Sakura, Lycoris or Sunflower. The arrow at the end of the flower bar reveals Tulip, Orchid, Water Lily, Daffodil and Lavender. Each flower remembers its own color during a session. Sunflower opens in honey gold with two staggered rings of petals and a spiral disk.
 
 Drag to orbit, pinch or scroll to zoom, double click to reset. Arrow keys select species, Space pauses, F toggles focus. Replay runs the scatter-to-bloom sequence. Customize changes language, message, petal color, density and duration. Record bloom captures the canvas without sound using the browser's available format. Keep the tab visible during recording.
 
@@ -25,6 +25,14 @@ Use Replay for a camera move with directional light and depth-based text softeni
 Open Love letter (the envelope on mobile), write up to 1,200 UTF-16 units and choose Bloom letter. The letter appears as the flower opens. Reduced motion shows the complete message immediately. Close the reading panel to keep the flower, or use Remove in the editor to restore your previous phrase settings. The letter lives in memory for the page session. Style links exclude it. PNG and video exports include text on the flower and omit the reading panel.
 
 Run `node tests/experience.mjs` with the same environment as the smoke test for controlled animation and letter checks.
+
+## Bouquets, gifts and exports
+
+Choose **Bouquet** and combine two to five stems. Each has its own flower and color. The selected phrase count is shared across the arrangement. Select an individual flower to return to a single stem.
+
+Choose **Gift**, enter a recipient and a message, then copy the link. Anyone with the link can read those two fields. Hosted links open on the same web host. Android and standalone builds generate a `floraofwords://gift/` link. Open it with the Android app or paste it under **Gift → Open a gift link**. For sharing across devices, use a hosted web address or the Android link. Style links keep the arrangement and omit personal messages.
+
+**Customize → Studio export** offers square, portrait and landscape output. Use Save PNG or Record bloom. Android opens the share sheet. Fixed-size video uses 24 fps WebCodecs when available and falls back to real-time recording on supported browsers. Keep the app visible while encoding. Adaptive resolution adjusts the live render when frame times change. Run `node tests/studio.mjs` to check the bouquet and gift flow and exported dimensions.
 
 ## Android test APK
 
