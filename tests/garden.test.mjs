@@ -15,3 +15,17 @@ for (const [id, name] of species.entries()) {
     }
   });
 }
+
+test("mixed bouquets divide a single phrase budget across stems", () => {
+  const stems = [0, 5, 6, 8, 9].map((id, color) => ({ id, color }));
+  for (const n of [2, 3, 4, 5]) {
+    const g = garden(0, 5000, stems.slice(0, n));
+    assert.equal(g.pos.length, 15000);
+    const slots = new Set();
+    for (let i = 0; i < g.meta.length; i += 4)
+      slots.add(Math.floor(g.meta[i] / 10));
+    assert.equal(slots.size, n);
+    for (const values of Object.values(g))
+      assert.ok(values.every(Number.isFinite));
+  }
+});

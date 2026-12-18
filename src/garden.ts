@@ -1,10 +1,21 @@
 import { Vector3 as V } from "three";
-export const species = ["Rose", "Lily", "Sakura", "Lycoris", "Sunflower"];
+export const species = [
+  "Rose",
+  "Lily",
+  "Sakura",
+  "Lycoris",
+  "Sunflower",
+  "Tulip",
+  "Orchid",
+  "Water Lily",
+  "Daffodil",
+  "Lavender",
+];
 const { sin, cos, PI, sqrt, pow } = Math,
   tau = 2 * PI;
 type Surface = (u: number, v: number) => V;
 type Patch = { at: Surface; kind: number; weight: number; ratio: number };
-export function garden(id: number, count: number) {
+function flower(id: number) {
   const patches: Patch[] = [];
   const add = (at: Surface, kind = 0, weight = 1, ratio = 1) =>
     patches.push({ at, kind, weight, ratio });
@@ -124,6 +135,136 @@ export function garden(id: number, count: number) {
       );
     }
     add((u, v) => polar(u * tau, 0.94 * v, 0.52 - 0.17 * v * v), 4, 10, 3.2);
+  } else if (species[id] === "Tulip") {
+    for (let i = 0; i < 6; i++) {
+      const a = (i * tau) / 6,
+        k = i % 2;
+      add(
+        (u, v) => {
+          const edge = 2 * u - 1;
+          const radius = (1.34 + 0.16 * k) * sin(v * 2.15) + 0.15 * v ** 4;
+          return polar(
+            a + edge * 0.83 + 0.15 * v,
+            radius * (1 - 0.18 * edge ** 2),
+            v * (2.45 - 0.48 * edge ** 2 - 0.17 * k) +
+              0.04 * sin(8 * edge + i) * v,
+          );
+        },
+        0,
+        6,
+        1,
+      );
+    }
+  } else if (species[id] === "Orchid") {
+    const face = (a: number, r: number, h: number) =>
+      new V(r * cos(a), h, r * sin(a))
+        .applyAxisAngle(new V(1, 0, 0), 1.04)
+        .add(new V(0, 0.5, 0));
+    for (const [angle, length, width, depth] of [
+      [-1.57, 2.4, 0.51, 0],
+      [0.55, 2, 0.48, 0],
+      [2.59, 2, 0.48, 0],
+      [-0.35, 2.38, 0.79, 0.54],
+      [3.49, 2.38, 0.79, 0.54],
+      [1.57, 1.42, 0.74, 1.25],
+    ]) {
+      add(
+        (u, v) => {
+          const s = u * 2 - 1;
+          const lip = depth > 1;
+          return face(
+            angle + s * width * pow(sin(PI * v), 0.55),
+            length * v,
+            depth * sqrt(v) +
+              0.23 * sin(PI * v) +
+              0.25 * s * s * v +
+              (lip ? 0.15 * sin(s * 11) * v : 0),
+          );
+        },
+        depth > 1 ? 3 : 0,
+        5,
+        1,
+      );
+    }
+    add((u, v) => face(tau * u, 0.38 * sin(PI * v), 1.18 * v), 3, 1, 0.9);
+  } else if (species[id] === "Water Lily") {
+    for (let i = 0; i < 30; i++) {
+      const k = Math.floor(i / 10);
+      add(
+        (u, v) =>
+          polar(
+            (i * tau) / 10 +
+              0.31 * k +
+              (u - 0.5) * 0.81 * pow(sin(PI * v), 0.7),
+            v * (2.55 - 0.61 * k),
+            v * (0.65 + 0.74 * k) + 0.42 * v ** 4 + 0.44 * (u - 0.5) ** 2,
+          ),
+        0,
+        1.25,
+        0.48,
+      );
+    }
+    add((u, v) => polar(tau * u, 0.54 * v, 1.55 - 0.5 * v * v), 3, 3, 3);
+  } else if (species[id] === "Daffodil") {
+    for (let i = 0; i < 6; i++) {
+      add(
+        (u, v) =>
+          polar(
+            (i * tau) / 6 + (u - 0.5) * 1.25 * pow(sin(PI * v), 0.62),
+            2.52 * v,
+            0.5 * sin(2.7 * v) + 0.27 * v + 0.32 * (2 * u - 1) ** 2 * v,
+          ),
+        0,
+        4,
+        0.86,
+      );
+    }
+    add(
+      (u, v) =>
+        polar(
+          tau * u,
+          0.48 + 0.34 * v ** 4 + 0.047 * sin(12 * tau * u) * v,
+          1.82 * v + 0.1 * v * sin(9 * tau * u),
+        ),
+      3,
+      12,
+      2,
+    );
+  } else if (species[id] === "Lavender") {
+    for (let branch = -2; branch <= 2; branch++) {
+      const center = (v: number) =>
+        new V(
+          branch * 0.81 * v,
+          0.5 + v * (2.65 - 0.19 * branch ** 2),
+          0.2 * sin(branch) * v,
+        );
+      add(
+        (u, v) =>
+          center(v).add(new V(0.028 * cos(tau * u), 0, 0.028 * sin(tau * u))),
+        1,
+        0.45,
+        0.04,
+      );
+      for (let i = 0; i < 24; i++) {
+        const a = i * 2.4,
+          t = 0.19 + (0.78 * i) / 24;
+        add(
+          (u, v) => {
+            const r = 0.18 * sin(v * PI) * (1 - 0.4 * t);
+            return center(t).add(
+              new V(
+                0.28 * v + r * cos(tau * u),
+                v * 0.34,
+                r * sin(tau * u),
+              ).applyAxisAngle(new V(0, 1, 0), a),
+            );
+          },
+          0,
+          0.35,
+          1.7,
+        );
+      }
+    }
   } else {
     const lily = id === 1,
       cherry = id === 2,
@@ -188,6 +329,42 @@ export function garden(id: number, count: number) {
       );
     }
   }
+  return patches;
+}
+
+export type Stem = { id: number; color: number };
+export function garden(id: number, count: number, bouquet: Stem[] = []) {
+  const stems = bouquet.length ? bouquet : [{ id, color: 0 }];
+  const patches = stems.flatMap((stem, slot) => {
+    const source = flower(stem.id);
+    const total = source.reduce((sum, p) => sum + p.weight, 0);
+    const scale = stems.length <= 3 ? 0.51 : 0.41;
+    const theta = (slot * tau) / stems.length;
+    const dx =
+      stems.length === 2 ? (slot === 0 ? -1.12 : 1.12) : 1.47 * sin(theta);
+    const dy = 0.46 + 0.97 * cos(theta);
+    return source.map((patch) => {
+      const at: Surface = (u, v) => {
+        const point = patch.at(u, v);
+        if (stems.length === 1) return point;
+        const t = Math.max(0, Math.min(1, (point.y + 3.56) / 4));
+        const lift = (1 - scale) * 3.56;
+        point.multiplyScalar(scale);
+        point.x += dx * (1.3 * t - 0.3);
+        point.y += dy * t - lift * (1 - t);
+        point.z += 0.52 * sin(theta + 0.4) * t;
+        return point;
+      };
+      return {
+        ...patch,
+        at,
+        weight: patch.weight / total,
+        slot,
+        sunflower: species[stem.id] === "Sunflower",
+        small: species[stem.id] === "Lavender",
+      };
+    });
+  });
   const pos: number[] = [],
     dir: number[] = [],
     normal: number[] = [],
@@ -201,7 +378,7 @@ export function garden(id: number, count: number) {
     seed = 12;
   const random = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  for (const { at, kind, weight, ratio } of patches) {
+  for (const { at, kind, weight, ratio, slot, sunflower, small } of patches) {
     acc += weight;
     const num = Math.round((count * acc) / total) - pos.length / 3,
       rows = Math.max(1, Math.round(sqrt((num * 4) / ratio)));
@@ -256,7 +433,7 @@ export function garden(id: number, count: number) {
         dir.push(...d.toArray());
         normal.push(...n.toArray());
         meta.push(
-          kind,
+          kind + slot * 10,
           light(u, v) * (0.68 + 0.46 * random()),
           kind === 4
             ? 2.45 / sqrt(num)
@@ -266,13 +443,21 @@ export function garden(id: number, count: number) {
       }
     }
     const start = skin.length / 3,
-      m = kind === 4 ? 72 : kind === 0 && !sunflower ? 48 : 20;
+      m = small
+        ? 10
+        : stems.length > 1
+          ? 16
+          : kind === 4
+            ? 72
+            : kind === 0 && !sunflower
+              ? 48
+              : 20;
     for (let j = 0; j <= m; j++)
       for (let x = 0; x <= m; x++) {
         const p = at(x / m, j / m),
           i = start + j * (m + 1) + x;
         skin.push(...p.toArray());
-        shade.push(kind, light(x / m, j / m));
+        shade.push(kind + slot * 10, light(x / m, j / m));
         if (j * x)
           indices.push(i, i - 1, i - m - 1, i - 1, i - m - 2, i - m - 1);
         if (
