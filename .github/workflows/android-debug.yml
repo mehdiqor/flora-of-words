@@ -3,6 +3,7 @@ name: Android debug APK
 on:
   push:
     branches: [main]
+    tags: ['v*-beta.*']
   workflow_dispatch:
 
 permissions:
@@ -34,7 +35,12 @@ jobs:
       - run: npx cap sync android
       - name: Assemble debug APK
         working-directory: android
-        run: ./gradlew --no-daemon :app:assembleDebug
+        run: |
+          version=1.0
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          ./gradlew --no-daemon :app:assembleDebug "-PfloraVersion=$version"
       - name: Verify and stage APK
         run: |
           apk=android/app/build/outputs/apk/debug/app-debug.apk
@@ -47,3 +53,37 @@ jobs:
           path: artifacts/Flora-of-Words-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+  release:
+    name: Publish Android beta on GitHub Releases
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Flora-of-Words-Android-debug
+      - name: Publish and verify the downloadable APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]
+          apk="Flora-of-Words-$TAG.apk"
+          mv Flora-of-Words-debug.apk "$apk"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --prerelease --draft \
+              --title "Flora of Words $TAG · Android" \
+              --notes "Android test build. Download $apk under Assets and open it on Android 7.0 or later with an up-to-date System WebView. This APK uses a debug signing key. If a previous test build has a different signature, uninstalling it clears its local data."
+          fi
+          if [[ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" == true ]]; then
+            gh release upload "$TAG" "$apk" --clobber
+            gh release edit "$TAG" --draft=false
+          fi
+          gh release download "$TAG" --pattern "$apk" --dir verified
+          cmp "$apk" "verified/$apk"
+          gh release view "$TAG" --json url,assets --jq '.url, .assets[].url'

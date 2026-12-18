@@ -28,7 +28,9 @@ Run `node tests/experience.mjs` with the same environment as the smoke test for 
 
 ## Android test APK
 
-Open the latest successful [Android debug APK workflow run](https://github.com/mehdiqor/flora-of-words/actions/workflows/android-debug.yml). Download **Flora-of-Words-Android-debug** from Artifacts, extract the ZIP, and open **Flora-of-Words-debug.apk** on Android 7.0 or later. Use an up-to-date Android System WebView. GitHub requires read access to this repository. Artifacts expire after 14 days. The workflow runs on pushes to main and can also be started manually.
+Open [Releases](https://github.com/mehdiqor/flora-of-words/releases) and download the versioned APK under **Assets**. Open it on Android 7.0 or later with an up-to-date Android System WebView. Sign in with an account that has read access to this private repository.
+
+Pushing a beta tag such as `v1.0.0-beta.1` triggers the Android build and publishes a pre-release with the verified APK. Pushes to main and manual [workflow runs](https://github.com/mehdiqor/flora-of-words/actions/workflows/android-debug.yml) keep test builds in Actions artifacts for 14 days.
 
 Android may ask you to allow app installs from the app that opens the APK. Each GitHub-hosted run can generate a different debug signing key. If Android rejects an update due to a signature mismatch, uninstall the earlier test build first. Uninstalling clears that app’s local data.
 
