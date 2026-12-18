@@ -36,7 +36,7 @@ jobs:
       - name: Assemble debug APK
         working-directory: android
         run: |
-          version=1.0
+          version=1.0.0-beta.2
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             version="${GITHUB_REF_NAME#v}"
           fi
@@ -78,7 +78,7 @@ jobs:
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --verify-tag --prerelease --draft \
               --title "Flora of Words $TAG · Android" \
-              --notes "Android test build. Download $apk under Assets and open it on Android 7.0 or later with an up-to-date System WebView. This APK uses a debug signing key. If a previous test build has a different signature, uninstalling it clears its local data."
+              --notes "Ten flower species, mixed bouquets, gift links, adaptive rendering and 4K studio export. Download $apk under Assets and open it on Android 7.0 or later with an up-to-date System WebView. This APK uses a debug signing key. If a previous test build has a different signature, uninstalling it clears its local data."
           fi
           if [[ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" == true ]]; then
             gh release upload "$TAG" "$apk" --clobber
