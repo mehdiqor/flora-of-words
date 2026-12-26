@@ -1,5 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { rollup } from "rollup";
 const read = (path) => readFile(join("dist", path), "utf8");
 const [html, notice] = await Promise.all([
   read("index.html"),
@@ -7,9 +8,31 @@ const [html, notice] = await Promise.all([
 ]);
 const script = /<script type="module"[^>]*src="([^"]+)"><\/script>/;
 const style = /<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/;
+const entry = html.match(script)?.[1];
+const stylesheet = html.match(style)?.[1];
+if (!entry || !stylesheet) throw new Error("Missing Vite entry assets");
+
+async function inlineModules(input) {
+  const bundle = await rollup({
+    input,
+    onwarn(warning) {
+      throw new Error(warning.message);
+    },
+  });
+  try {
+    const { output: [chunk] } = await bundle.generate({
+      format: "es",
+      inlineDynamicImports: true,
+    });
+    return chunk.code;
+  } finally {
+    await bundle.close();
+  }
+}
+
 const [js, css] = await Promise.all([
-  read(html.match(script)[1]),
-  read(html.match(style)[1]),
+  inlineModules(join("dist", entry)),
+  read(stylesheet),
 ]);
 const fonts = new Map(
   await Promise.all(

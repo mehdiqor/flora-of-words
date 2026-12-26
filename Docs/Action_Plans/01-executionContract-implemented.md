@@ -54,13 +54,13 @@ Read README.md, MONETIZE.md, package.json, vite.config.ts, scripts/standalone.mj
 - [x] Original web, standalone and Android entry paths are documented with actual test results. No feature or purchase dependency has been added to them.
 - [x] A clean checkout can reproduce the baseline fixture. Any failure predating the change has an explicit reproduction and owner.
 - [x] The next implementer can identify exactly one eligible task and knows how to stop without losing work.
-- [ ] Run the applicable verification commands in plan 01. Builds finish with zero warnings, all relevant tests pass and the diff stays within scope.
+- [x] Run the applicable verification commands in plan 01. Builds finish with zero warnings, all relevant tests pass and the diff stays within scope.
 
 ## Checkpoint
 
 The [legacy regression baseline](../knowledge/legacy-regression-baseline.md) records the source revision, exact commands, browser results and open work. Use the same [synthetic gift fixture](../../tests/fixtures/legacy-bouquet.json) through work order 14.
 
-Work order 01 remains open until the web build meets the warning-free criterion. The web build maintainer owns the existing bundle-size warning. The next eligible work order after 01 passes is [02 — Host and persistence boundaries](02-serviceFoundation-notStarted.md).
+The requested Vite change resolved the bundle-size warning at the default threshold. The build, 16 unit tests and `smoke.mjs`, `experience.mjs`, `studio.mjs` and `legacy-gift.mjs` passed on the applicable entry points. Capacitor asset packaging passed. Native Android execution remains unverified. The next eligible work order is [02 — Host and persistence boundaries](02-serviceFoundation-notStarted.md).
 
 ## Notes / Risks
 

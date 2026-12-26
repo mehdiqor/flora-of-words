@@ -1,6 +1,6 @@
 # Legacy regression baseline
 
-[Work order 01](../Action_Plans/01-executionContract-notStarted.md) establishes the compatibility baseline for the editor and gift links before work on the hosted shop. The initial worktree was clean at `fca87187681968b21d7798f8d27aeebfb25e2c93`. The host had Node 24.19.0 and npm 11.17.0. Verification used Node 22.23.1 and Playwright 1.55.1 with Chromium Headless Shell 140.0.7339.186 and software WebGL.
+[Work order 01](../Action_Plans/01-executionContract-implemented.md) establishes the compatibility baseline for the editor and gift links before work on the hosted shop. The initial worktree was clean at `fca87187681968b21d7798f8d27aeebfb25e2c93`. The host had Node 24.19.0 and npm 11.17.0. Verification used Node 22.23.1 and Playwright 1.55.1 with Chromium Headless Shell 140.0.7339.186 and software WebGL.
 
 ## Checks
 
@@ -25,9 +25,15 @@ Use Node 22.23.1. Install the browser with `npx playwright install chromium` and
 
 Run `node tests/legacy-gift.mjs` on both browser entry points. It captures the current link from the editor, compares its fragment with the [synthetic fixture](../../tests/fixtures/legacy-bouquet.json), then opens and replays the saved fixture. The test checks the restored stems, colors, density, duration and exact mixed Persian and English text with an emoji and a zero-width non-joiner. The standalone run sets the browser offline and checks for HTTP and WebSocket requests from startup through gift replay.
 
-## Open work
+## Bundle-size warning resolution
 
-The existing Vite chunk-size warning reproduces with `npm run build` on the source revision above. The web build maintainer owns any bundle change. Recheck the warning and both browser entry points after an approved build change. The work order requires a warning-free build before completion.
+The original web build put the editor, Three.js and platform adapters into one 562.31 kB chunk. [Vite](../../vite.config.ts) now emits separate Three.js core and WebGL chunks and leaves the platform's lazy imports split. The largest chunk is 324.29 kB, below the unchanged 500 kB threshold. No application dependency was upgraded. Rollup was already resolved by Vite and is now pinned as a direct build dependency so the [standalone script](../../scripts/standalone.mjs) can link the emitted modules back into a single inline script. Fonts and license notices are still embedded.
+
+The fix was verified from `119bf83ef8b9c0ea8b399a1242b58405e3d93d79` with Node 22.23.1. `npm test` passed all 16 tests, and `npm run build` finished without warnings. All four browser scripts passed against Vite Dev and standalone HTML. `npx cap copy android` copied HTML and all eight JavaScript chunks byte for byte. `smoke.mjs` and `legacy-gift.mjs` passed against the built site served by Vite Preview. The development `studio.mjs` navigation timed out during a concurrent run and passed when retried separately.
+
+Revisit the standalone linker if the web build starts using assets loaded from JavaScript at runtime. Run the offline legacy-gift check after changing how Vite emits JavaScript or fonts.
+
+## Open work
 
 The optional Microsoft Edge run exposed a pre-existing development-server `GET /favicon.ico` 404. Run the web smoke or experience check with `CHROMIUM_PATH` set to Edge to reproduce it. The prescribed Chromium Headless Shell ran both scripts successfully. The web app maintainer owns favicon behavior for full browsers.
 
