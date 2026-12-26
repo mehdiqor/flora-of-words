@@ -40,6 +40,8 @@ Open Love letter (the envelope on mobile), write up to 1,200 UTF-16 units and ch
 
 Run `node tests/experience.mjs` with the same environment as the smoke test for controlled animation and letter checks.
 
+The [legacy regression baseline](Docs/knowledge/legacy-regression-baseline.md) documents how to run the browser checks against both the development server and the standalone build, including offline gift restoration.
+
 ## Bouquets, gifts and exports
 
 Choose **Bouquet** and combine two to five stems. Each has its own flower and color. The selected phrase count is shared across the arrangement. Select an individual flower to return to a single stem.

@@ -45,16 +45,22 @@ Read README.md, MONETIZE.md, package.json, vite.config.ts, scripts/standalone.mj
 
 4. Capture a deterministic fixture from styleParams with Sunflower and two Lavender stems, honey and lavender colors, density 12000, speed 5 and a mixed Persian/English note containing an emoji and a zero-width non-joiner. Confirm decoding and replay preserve text. Store only synthetic fixtures. Use this same fixture through 14.
 
-5. For every future plan, run its narrowed tests first. Web changes require npm test, npm run build and the preceding browser matrix. Backend changes require dotnet restore Flora.slnx, dotnet build Flora.slnx -c Release --no-restore -warnaserror and dotnet test Flora.slnx -c Release --no-build. Confirm nonzero test discovery. Contract changes require both sets and hosted Playwright. Check git diff --check and inspect untracked files. Do not claim a skipped command passed.
+5. For every future plan, run its narrowed tests first. Web changes require npm test, npm run build and the preceding browser matrix, plus `node tests/legacy-gift.mjs` against both entry points. Backend changes require dotnet restore Flora.slnx, dotnet build Flora.slnx -c Release --no-restore -warnaserror and dotnet test Flora.slnx -c Release --no-build. Confirm nonzero test discovery. Contract changes require both sets and hosted Playwright. Check git diff --check and inspect untracked files. Do not claim a skipped command passed.
 
 6. At each checkpoint write a short handoff with task number, completed step, exact test names, remaining steps and deviations. Stop on a failed prerequisite, unrelated dirty overlap, missing secret needed for a real operation or ambiguous destructive migration. Keep the status suffix notStarted until all engineering criteria pass. Then rename only that file's suffix to implemented. Leave pilot observations in a separate evidence record.
 
 ## Acceptance Criteria
 
-- [ ] Original web, standalone and Android entry paths are documented with actual test results. No feature or purchase dependency has been added to them.
-- [ ] A clean checkout can reproduce the baseline fixture. Any failure predating the change has an explicit reproduction and owner.
-- [ ] The next implementer can identify exactly one eligible task and knows how to stop without losing work.
+- [x] Original web, standalone and Android entry paths are documented with actual test results. No feature or purchase dependency has been added to them.
+- [x] A clean checkout can reproduce the baseline fixture. Any failure predating the change has an explicit reproduction and owner.
+- [x] The next implementer can identify exactly one eligible task and knows how to stop without losing work.
 - [ ] Run the applicable verification commands in plan 01. Builds finish with zero warnings, all relevant tests pass and the diff stays within scope.
+
+## Checkpoint
+
+The [legacy regression baseline](../knowledge/legacy-regression-baseline.md) records the source revision, exact commands, browser results and open work. Use the same [synthetic gift fixture](../../tests/fixtures/legacy-bouquet.json) through work order 14.
+
+Work order 01 remains open until the web build meets the warning-free criterion. The web build maintainer owns the existing bundle-size warning. The next eligible work order after 01 passes is [02 — Host and persistence boundaries](02-serviceFoundation-notStarted.md).
 
 ## Notes / Risks
 
