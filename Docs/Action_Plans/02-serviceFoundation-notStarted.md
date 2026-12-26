@@ -35,6 +35,12 @@ Flora.slnx, api/Flora.Api, api/Flora.Core, api/Flora.Infrastructure, tests/Flora
 - [ ] Production with test payment, HTTP origin or unavailable encryption material fails closed. CI has no production secrets.
 - [ ] Run the applicable verification commands in plan 01. Builds finish with zero warnings, all relevant tests pass and the diff stays within scope.
 
+## Checkpoint
+
+- Step 1 is complete. `Flora.slnx` pins .NET 10.0.400 and restores five project lockfiles. The API boots under `WebApplicationFactory` and returns 404 for an unregistered API route.
+- Steps 2–3 cover the initial store locally. `DataDirectory` selects an absolute directory for `flora.db`, the SQLite provider enables WAL on creation, connections enforce foreign keys with a two-second command timeout, and the host registers `TimeProvider`. `InitialStore` creates and seeds a single schema revision row. The migration and model snapshot were generated and inspected, a disposable database migrated twice, and an integration test confirmed the row survived a host restart. The deployment volume and readiness gate remain open. There is no prior schema for an upgrade test.
+- Start step 4 with canonical origin and static-file boundaries plus readiness for missing or pending migrations. Steps 5–7 still need typed configuration and feature flags, the versioned fault contract, and CI and OpenAPI export. The [foundation checkpoint](../knowledge/host-foundation-bootstrap.md) records verification and reproduction.
+
 ## Notes / Risks
 
 Single-node SQLite is an explicit pilot boundary. Do not run competing replicas on a shared filesystem. Before scaling, plan a separate database migration, concurrency suite and restore rehearsal. For every upgrade take a verified backup and prefer a compatible application rollback over destructive Down operations.

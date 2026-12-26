@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/api/">
+    <Project Path="api/Flora.Api/Flora.Api.csproj" />
+    <Project Path="api/Flora.Core/Flora.Core.csproj" />
+    <Project Path="api/Flora.Infrastructure/Flora.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Flora.Integration/Flora.Integration.csproj" />
+    <Project Path="tests/Flora.Unit/Flora.Unit.csproj" />
+  </Folder>
+</Solution>
