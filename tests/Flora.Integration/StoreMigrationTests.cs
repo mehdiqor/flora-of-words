@@ -1,11 +1,8 @@
 using Flora.Infrastructure.Persistence;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -16,12 +13,12 @@ public sealed class StoreMigrationTests
     [Fact]
     public async Task InitialMigrationPersistsSchemaAcrossHostRestart()
     {
-        var directory = Directory.CreateTempSubdirectory("flora-store-");
-        await using var poolKey = new SqliteConnection(StoreConnection.Create(directory.FullName));
+        await using var host = new FoundationHost();
+        await using var poolKey = new SqliteConnection(StoreConnection.Create(host.DataDirectory));
 
         try
         {
-            await using (var firstHost = new StoreTestHost(directory.FullName))
+            await using (var firstHost = host.WithWebHostBuilder(_ => { }))
             {
                 await using var scope = firstHost.Services.CreateAsyncScope();
                 var store = scope.ServiceProvider.GetRequiredService<Store>();
@@ -32,8 +29,7 @@ public sealed class StoreMigrationTests
             }
 
             SqliteConnection.ClearPool(poolKey);
-            await using var restartedHost = new StoreTestHost(directory.FullName);
-            await using var restartedScope = restartedHost.Services.CreateAsyncScope();
+            await using var restartedScope = host.Services.CreateAsyncScope();
             var restartedStore = restartedScope.ServiceProvider.GetRequiredService<Store>();
 
             Assert.Contains(await restartedStore.Database.GetAppliedMigrationsAsync(), IsInitialStore);
@@ -53,7 +49,6 @@ public sealed class StoreMigrationTests
         finally
         {
             SqliteConnection.ClearPool(poolKey);
-            directory.Delete(recursive: true);
         }
     }
 
@@ -62,17 +57,4 @@ public sealed class StoreMigrationTests
         return migration.EndsWith("_InitialStore", StringComparison.Ordinal);
     }
 
-    private sealed class StoreTestHost(string dataDirectory) : WebApplicationFactory<Program>
-    {
-        protected override void ConfigureWebHost(IWebHostBuilder builder)
-        {
-            builder.ConfigureAppConfiguration((_, configuration) =>
-            {
-                configuration.AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["DataDirectory"] = dataDirectory
-                });
-            });
-        }
-    }
 }

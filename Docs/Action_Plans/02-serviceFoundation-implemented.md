@@ -30,16 +30,18 @@ Flora.slnx, api/Flora.Api, api/Flora.Core, api/Flora.Infrastructure, tests/Flora
 
 ## Acceptance Criteria
 
-- [ ] A clean database migrates and survives restart. A pending migration fails readiness without altering tables.
-- [ ] Only the hosted index enables commerce. API 404 responses never contain the SPA. A request to a database, key, .env or repository file returns no data.
-- [ ] Production with test payment, HTTP origin or unavailable encryption material fails closed. CI has no production secrets.
-- [ ] Run the applicable verification commands in plan 01. Builds finish with zero warnings, all relevant tests pass and the diff stays within scope.
+- [x] A clean database migrates and survives restart. A pending migration fails readiness without altering tables.
+- [x] Only the hosted index enables commerce. API 404 responses never contain the SPA. A request to a database, key, .env or repository file returns no data.
+- [x] Production with test payment, HTTP origin or unavailable encryption material fails closed. CI has no production secrets.
+- [x] Run the applicable verification commands in plan 01. Builds finish with zero warnings, all relevant tests pass and the diff stays within scope.
 
 ## Checkpoint
 
-- Step 1 is complete. `Flora.slnx` pins .NET 10.0.400 and restores five project lockfiles. The API boots under `WebApplicationFactory` and returns 404 for an unregistered API route.
-- Steps 2–3 cover the initial store locally. `DataDirectory` selects an absolute directory for `flora.db`, the SQLite provider enables WAL on creation, connections enforce foreign keys with a two-second command timeout, and the host registers `TimeProvider`. `InitialStore` creates and seeds a single schema revision row. The migration and model snapshot were generated and inspected, a disposable database migrated twice, and an integration test confirmed the row survived a host restart. The deployment volume and readiness gate remain open. There is no prior schema for an upgrade test.
-- Start step 4 with canonical origin and static-file boundaries plus readiness for missing or pending migrations. Steps 5–7 still need typed configuration and feature flags, the versioned fault contract, and CI and OpenAPI export. The [foundation checkpoint](../knowledge/host-foundation-bootstrap.md) records verification and reproduction.
+- `dotnet restore Flora.slnx --locked-mode`, `dotnet build Flora.slnx -c Release --no-restore -warnaserror` and `dotnet test Flora.slnx -c Release --no-build` passed with a warning-free build and 40 tests. The integration tests cover the origin and file boundaries, localized API fault shape, strict JSON options, encrypted key storage, read-only readiness and OpenAPI metadata.
+- `npm test` and `npm run build` passed with 16 tests and a warning-free build. `smoke.mjs`, `experience.mjs`, `studio.mjs` and `legacy-gift.mjs` passed against Vite and the standalone build.
+- `node tests/hosted.mjs` passed against the built site. It verified a clean migration, repeat execution, process restart, hosted smoke and gift tests, and development OpenAPI export. The [host workflow](../../.github/workflows/host-foundation.yml) runs those checks without production credentials.
+- The [Compose deployment](../../compose.hosted.yaml) passed configuration and a disposable build, startup and restart with the same store and key bind mounts. Both the local process and the container were verified with disposable data. Native Android execution and a production deployment are separate from these checks.
+- See the [foundation checkpoint](../knowledge/host-foundation-bootstrap.md) and [host configuration guide](../HOSTING.md). The next eligible work order is [03 — Guest identity, ownership and abuse controls](03-guestSecurity-notStarted.md).
 
 ## Notes / Risks
 

@@ -60,7 +60,7 @@ Read README.md, MONETIZE.md, package.json, vite.config.ts, scripts/standalone.mj
 
 The [legacy regression baseline](../knowledge/legacy-regression-baseline.md) records the source revision, exact commands, browser results and open work. Use the same [synthetic gift fixture](../../tests/fixtures/legacy-bouquet.json) through work order 14.
 
-The requested Vite change resolved the bundle-size warning at the default threshold. The build, 16 unit tests and `smoke.mjs`, `experience.mjs`, `studio.mjs` and `legacy-gift.mjs` passed on the applicable entry points. Capacitor asset packaging passed. Native Android execution remains unverified. The next eligible work order is [02 — Host and persistence boundaries](02-serviceFoundation-notStarted.md).
+The requested Vite change resolved the bundle-size warning at the default threshold. The build, 16 unit tests and `smoke.mjs`, `experience.mjs`, `studio.mjs` and `legacy-gift.mjs` passed on the applicable entry points. Capacitor asset packaging passed. Native Android execution remains unverified. The next work order is [02 — Host and persistence boundaries](02-serviceFoundation-implemented.md).
 
 ## Notes / Risks
 

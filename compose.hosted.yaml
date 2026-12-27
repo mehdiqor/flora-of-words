@@ -1,0 +1,25 @@
+services:
+  host:
+    build:
+      context: .
+      dockerfile: Dockerfile.hosted
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: 8080
+      PublicOrigin: "http://127.0.0.1:${FLORA_HOST_PORT:?Choose a local host port}"
+      DataDirectory: /var/lib/flora/store
+      KeyRing__Directory: /var/lib/flora/keys
+      Flags__Hosted: "true"
+    ports:
+      - "127.0.0.1:${FLORA_HOST_PORT:?Choose a local host port}:8080"
+    volumes:
+      - type: bind
+        source: ${FLORA_DATA_DIRECTORY:?Choose a persistent store directory}
+        target: /var/lib/flora/store
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${FLORA_KEY_DIRECTORY:?Choose a persistent key directory}
+        target: /var/lib/flora/keys
+        bind:
+          create_host_path: false

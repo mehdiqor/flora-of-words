@@ -4,7 +4,7 @@ namespace Flora.Infrastructure.Persistence;
 
 public static class StoreConnection
 {
-    public static string Create(string dataDirectory)
+    public static string Create(string dataDirectory, bool readOnly = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(dataDirectory);
         if (!Path.IsPathFullyQualified(dataDirectory))
@@ -16,7 +16,9 @@ public static class StoreConnection
         {
             DataSource = Path.Combine(dataDirectory, "flora.db"),
             ForeignKeys = true,
-            DefaultTimeout = 2
+            DefaultTimeout = 2,
+            Mode = readOnly ? SqliteOpenMode.ReadOnly : SqliteOpenMode.ReadWriteCreate,
+            Pooling = !readOnly
         };
 
         return connection.ConnectionString;

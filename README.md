@@ -44,7 +44,7 @@ The [legacy regression baseline](Docs/knowledge/legacy-regression-baseline.md) d
 
 ## Hosted service foundation
 
-The [host foundation checkpoint](Docs/knowledge/host-foundation-bootstrap.md) records the current .NET 10 and SQLite work. Use the SDK in `global.json` and restore and test the solution from the repository root.
+The .NET host serves the Vite build when `Flags__Hosted=true`. Use the SDK in `global.json` and restore and test the solution from the repository root. See the [host configuration and verification guide](Docs/HOSTING.md) for running the host, configuring a single SQLite writer and checking readiness.
 
 ```sh
 dotnet restore Flora.slnx --locked-mode
@@ -52,15 +52,17 @@ dotnet build Flora.slnx -c Release --no-restore -warnaserror
 dotnet test Flora.slnx -c Release --no-build
 ```
 
-To verify the initial migration in PowerShell, use a fresh temporary directory. The store creates `flora.db` there.
+To verify the host and export development OpenAPI, build the web application and run the real-process verification script. It uses a temporary SQLite database and key directory.
 
 ```powershell
-$floraData = [IO.Directory]::CreateTempSubdirectory('flora-store-')
+npm ci
+npm run build
+npx playwright install chromium
 dotnet tool restore
-dotnet ef database update --project api/Flora.Infrastructure --startup-project api/Flora.Api -- --DataDirectory $floraData.FullName
+node tests/hosted.mjs (Join-Path ([IO.Path]::GetTempPath()) 'flora-openapi.json')
 ```
 
-The API currently has no hosted pages or health routes. Continue to run the editor through Vite, Docker or the standalone file.
+The [legacy paths](Docs/knowledge/legacy-regression-baseline.md) remain available for Vite, standalone HTML and Android regression coverage.
 
 ## Bouquets, gifts and exports
 

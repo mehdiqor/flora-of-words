@@ -1,0 +1,15 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0.400 AS build
+WORKDIR /src
+COPY global.json Directory.Build.props NuGet.Config ./
+COPY api/ api/
+RUN dotnet restore api/Flora.Api/Flora.Api.csproj --locked-mode
+RUN dotnet publish api/Flora.Api/Flora.Api.csproj -c Release --no-restore -o /publish -warnaserror
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.11
+WORKDIR /app
+COPY --from=build /publish/ ./
+COPY dist/index.html /app/web/index.html
+COPY dist/assets/ /app/web/assets/
+ENV WebRootPath=/app/web
+USER $APP_UID
+ENTRYPOINT ["dotnet", "Flora.Api.dll"]

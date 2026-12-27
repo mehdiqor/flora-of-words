@@ -1,0 +1,39 @@
+name: Host foundation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.23.1'
+          cache: npm
+      - run: dotnet restore Flora.slnx --locked-mode
+      - run: dotnet tool restore
+      - run: dotnet build Flora.slnx -c Release --no-restore -warnaserror
+      - run: dotnet test Flora.slnx -c Release --no-build
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Verify migrations and hosted restart, then export OpenAPI
+        run: node tests/hosted.mjs "$RUNNER_TEMP/flora-openapi.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flora-openapi
+          path: ${{ runner.temp }}/flora-openapi.json
+          if-no-files-found: error
