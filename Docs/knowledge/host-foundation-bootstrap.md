@@ -21,4 +21,6 @@ Readiness opens SQLite in read-only mode and validates pending migrations and th
 
 Repeat `node tests/hosted.mjs <output-file>` after changing configuration, readiness, or hosted asset rules. The script runs explicit migrations against a disposable store, starts a new host process with the same store and keys, checks the built editor in Chromium and exports OpenAPI. The [host workflow](../../.github/workflows/host-foundation.yml) runs it without production credentials.
 
+The host workflow pins Ubuntu 24.04 because Playwright 1.55.1 supports that runner. When `ubuntu-latest` moved to Ubuntu 26.04, dependency installation stopped before the browser tests ran. Review the runner pin when upgrading Playwright.
+
 The host test structure follows [ASP.NET Core integration tests](https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests?view=aspnetcore-10.0). The persistence provider is [EF Core SQLite](https://learn.microsoft.com/en-us/ef/core/providers/sqlite/).
